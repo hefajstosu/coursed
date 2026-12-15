@@ -5,7 +5,8 @@ import { z } from "zod";
 import { requireRole } from "@/lib/auth-helpers";
 import { db } from "@/lib/db";
 import { logAudit } from "@/lib/audit";
-import { slugify } from "@/lib/slug";
+import { canonicalizeUrl } from "@/lib/canonical-url";
+import { uniqueCourseSlug } from "@/server/course-slug";
 import { sendEmail, courseRequestDecisionEmail } from "@/lib/mailer";
 
 export type RequestActionResult =
@@ -23,18 +24,18 @@ export async function acceptCourseRequest(input: { requestId: string }): Promise
     if (!req) return { ok: false, error: "Zgłoszenie nie istnieje." };
     if (req.status !== "NEW") return { ok: false, error: "Zgłoszenie zostało już rozpatrzone." };
 
-    // Wygeneruj unikalny slug
-    const base = slugify(req.title) || `kurs-${req.id.slice(0, 6)}`;
-    let slug = base;
-    let n = 1;
-    while (await db.course.findUnique({ where: { slug }, select: { id: true } })) {
-      n += 1;
-      slug = `${base}-${n}`;
-      if (n > 50) {
-        slug = `${base}-${req.id.slice(0, 6)}`;
-        break;
+    const canonicalUrl = req.url ? canonicalizeUrl(req.url) : null;
+    if (canonicalUrl) {
+      const existing = await db.course.findUnique({
+        where: { canonicalUrl },
+        select: { slug: true },
+      });
+      if (existing) {
+        return { ok: false, error: `Ten kurs jest już w katalogu: /kursy/${existing.slug}` };
       }
     }
+
+    const slug = await uniqueCourseSlug(req.title, req.id);
 
     const created = await db.$transaction(async (tx) => {
       const c = await tx.course.create({
@@ -42,6 +43,8 @@ export async function acceptCourseRequest(input: { requestId: string }): Promise
           title: req.title,
           slug,
           officialUrl: req.url ?? null,
+          canonicalUrl,
+          source: "USER_REQUEST",
           status: "DRAFT",
           format: "ONLINE",
         },

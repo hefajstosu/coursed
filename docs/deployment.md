@@ -58,6 +58,7 @@ Without them the limiter falls back to in-memory buckets, which is fine for deve
 | `AUTH_RESEND_KEY`, `EMAIL_FROM` | step 4 |
 | `AUTH_URL` | `https://<your-domain>` (no trailing slash) |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | step 5 |
+| `INGEST_TOKEN` | optional; `openssl rand -base64 32`. Enables `/api/ingest/*` for the course import worker (same value as the worker's GitHub secret). Unset = endpoints return 503. |
 
 3. Deploy, then add the custom domain and point its DNS records at Vercel as instructed in the dashboard.
 

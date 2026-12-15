@@ -32,6 +32,8 @@ export const courseFormSchema = z.object({
   authorName: optionalString(200),
   platformName: optionalString(200),
   officialUrl: optionalUrl,
+  affiliateUrl: optionalUrl,
+  affiliateProgram: optionalString(200),
   priceModel: optionalString(100),
   language: optionalString(10),
   level: z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED"]).optional().or(z.literal("").transform(() => undefined)),

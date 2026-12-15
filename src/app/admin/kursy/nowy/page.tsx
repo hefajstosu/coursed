@@ -15,6 +15,8 @@ const empty: CourseFormDefaults = {
   authorName: "",
   platformName: "",
   officialUrl: "",
+  affiliateUrl: "",
+  affiliateProgram: "",
   priceModel: "",
   language: "",
   level: "",

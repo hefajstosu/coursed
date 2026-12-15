@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth-helpers";
 import { db } from "@/lib/db";
 import { logAudit } from "@/lib/audit";
+import { canonicalizeUrl } from "@/lib/canonical-url";
 import { courseFormSchema, type CourseFormInput } from "@/schemas/admin-courses";
 
 export type AdminFormState = {
@@ -24,6 +25,8 @@ function parseForm(formData: FormData): CourseFormInput | { _error: AdminFormSta
     authorName: formData.get("authorName"),
     platformName: formData.get("platformName"),
     officialUrl: formData.get("officialUrl"),
+    affiliateUrl: formData.get("affiliateUrl"),
+    affiliateProgram: formData.get("affiliateProgram"),
     priceModel: formData.get("priceModel"),
     language: formData.get("language"),
     level: formData.get("level"),
@@ -52,6 +55,23 @@ function parseForm(formData: FormData): CourseFormInput | { _error: AdminFormSta
   return parsed.data;
 }
 
+// Ten sam kurs pod innym slugiem = duplikat; wskaż istniejący wpis zamiast błędu unique.
+async function findUrlConflict(
+  canonicalUrl: string | null,
+  exceptCourseId?: string,
+): Promise<AdminFormState | null> {
+  if (!canonicalUrl) return null;
+  const other = await db.course.findUnique({
+    where: { canonicalUrl },
+    select: { id: true, slug: true },
+  });
+  if (!other || other.id === exceptCourseId) return null;
+  return {
+    ok: false,
+    fieldErrors: { officialUrl: `Ten link ma już kurs /kursy/${other.slug}` },
+  };
+}
+
 export async function createCourse(
   _prev: AdminFormState,
   formData: FormData,
@@ -69,6 +89,10 @@ export async function createCourse(
     return { ok: false, fieldErrors: { slug: "Slug już zajęty" } };
   }
 
+  const canonicalUrl = data.officialUrl ? canonicalizeUrl(data.officialUrl) : null;
+  const urlConflict = await findUrlConflict(canonicalUrl);
+  if (urlConflict) return urlConflict;
+
   const course = await db.course.create({
     data: {
       title: data.title,
@@ -79,6 +103,9 @@ export async function createCourse(
       authorName: data.authorName ?? null,
       platformName: data.platformName ?? null,
       officialUrl: data.officialUrl ?? null,
+      canonicalUrl,
+      affiliateUrl: data.affiliateUrl ?? null,
+      affiliateProgram: data.affiliateProgram ?? null,
       priceModel: data.priceModel ?? null,
       language: data.language ?? null,
       level: (data.level as CourseFormInput["level"]) || null,
@@ -129,6 +156,10 @@ export async function updateCourse(
     if (slugTaken) return { ok: false, fieldErrors: { slug: "Slug już zajęty" } };
   }
 
+  const canonicalUrl = data.officialUrl ? canonicalizeUrl(data.officialUrl) : null;
+  const urlConflict = await findUrlConflict(canonicalUrl, courseId);
+  if (urlConflict) return urlConflict;
+
   await db.$transaction([
     db.course.update({
       where: { id: courseId },
@@ -141,6 +172,9 @@ export async function updateCourse(
         authorName: data.authorName ?? null,
         platformName: data.platformName ?? null,
         officialUrl: data.officialUrl ?? null,
+        canonicalUrl,
+        affiliateUrl: data.affiliateUrl ?? null,
+        affiliateProgram: data.affiliateProgram ?? null,
         priceModel: data.priceModel ?? null,
         language: data.language ?? null,
         level: (data.level as CourseFormInput["level"]) || null,

@@ -30,6 +30,19 @@ enum CourseStatus {
   MERGED
 }
 
+enum CourseSource {
+  MANUAL
+  USER_REQUEST
+  IMPORT
+}
+
+enum ImportCandidateStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  DUPLICATE
+}
+
 enum CourseLevel {
   BEGINNER
   INTERMEDIATE
@@ -99,6 +112,7 @@ model User {
   follows         CourseFollow[]
   ownedCourses    Course[]         @relation("CourseOwner")
   courseClaims    CourseClaim[]
+  importReviews   ImportCandidate[] @relation("ImportReviewer")
 }
 
 model Account {
@@ -163,6 +177,14 @@ model Course {
   status           CourseStatus  @default(DRAFT)
   featured         Boolean       @default(false) // #19 polecane przez redakcję
 
+  // Pochodzenie wpisu i deduplikacja importu (znormalizowany officialUrl)
+  source       CourseSource @default(MANUAL)
+  canonicalUrl String?      @unique
+
+  // Link partnerski — nigdy nie wpływa na oceny ani kolejność (patrz /go/[slug])
+  affiliateUrl     String?
+  affiliateProgram String?
+
   // #15 właściciel listingu (twórca/platforma po zatwierdzeniu przejęcia)
   ownerId String?
   owner   User?   @relation("CourseOwner", fields: [ownerId], references: [id], onDelete: SetNull)
@@ -191,6 +213,8 @@ model Course {
   reviews    Review[]
   followers  CourseFollow[]
   claims     CourseClaim[]
+  importCandidates ImportCandidate[]
+  outboundClicks   OutboundClick[]
 
   @@index([status])
   @@index([featured])
@@ -362,6 +386,42 @@ model CourseRequest {
   createdBy User? @relation(fields: [createdById], references: [id], onDelete: SetNull)
 
   @@index([status])
+}
+
+// Kandydat z importera (worker `ingest/`) czekający na decyzję redakcji
+model ImportCandidate {
+  id               String                @id @default(cuid())
+  canonicalUrl     String                @unique
+  url              String
+  domain           String
+  status           ImportCandidateStatus @default(PENDING)
+  extracted        Json                  // pola kursu wyciągnięte ze strony + sygnały (np. hasAffiliateProgram)
+  confidence       Float?
+  extractorVersion String
+  rejectReason     String?
+  courseId         String?
+  reviewedById     String?
+  reviewedAt       DateTime?
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+
+  course     Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  reviewedBy User?   @relation("ImportReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([domain])
+}
+
+// Kliknięcia „Przejdź do kursu” — bez IP i danych osobowych
+model OutboundClick {
+  id          String   @id @default(cuid())
+  courseId    String
+  isAffiliate Boolean
+  createdAt   DateTime @default(now())
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([courseId, createdAt])
 }
 
 model BlogPost {

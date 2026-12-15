@@ -15,6 +15,8 @@ const TOC = [
   { id: "zglaszanie", label: "Zgłaszanie naruszeń" },
   { id: "audyt", label: "Audyt zmian" },
   { id: "limity", label: "Limity nadużyć" },
+  { id: "usuniecie-kursu", label: "Skąd są kursy w katalogu" },
+  { id: "linki-partnerskie", label: "Linki partnerskie" },
   { id: "kontakt", label: "Kontakt" },
 ];
 
@@ -156,6 +158,41 @@ export default function ZasadyPage() {
               { k: "Zgłoszenia", v: "kilka na dobę" },
             ]}
           />
+        </Section>
+
+        <Section id="usuniecie-kursu" title="Skąd są kursy w katalogu">
+          <p>
+            Kursy dodaje redakcja, użytkownicy przez formularz zgłoszenia oraz
+            nasz automat, który odwiedza publiczne strony sprzedażowe kursów.
+            Automat przedstawia się jako <code>coursedbot</code>, respektuje
+            plik <code>robots.txt</code> i zapisuje wyłącznie fakty: tytuł,
+            autora, cenę, formę i link. Opis piszemy własnymi słowami. Każdy
+            taki wpis przed publikacją sprawdza człowiek.
+          </p>
+          <p>
+            Jeśli jesteś autorem kursu, możesz przejąć jego listing i poprawić
+            dane albo poprosić o usunięcie wpisu z katalogu — napisz na{" "}
+            <a
+              href="mailto:kontakt@coursed.pl"
+              className="underline underline-offset-4 hover:text-foreground"
+            >
+              kontakt@coursed.pl
+            </a>
+            , podając adres strony kursu.
+          </p>
+        </Section>
+
+        <Section id="linki-partnerskie" title="Linki partnerskie">
+          <p>
+            Przy części kursów przycisk „Przejdź do kursu” prowadzi przez link
+            partnerski — jeśli kupisz kurs, serwis może otrzymać prowizję. Cena
+            dla Ciebie się nie zmienia. Takie linki oznaczamy dopiskiem „link
+            partnerski”.
+          </p>
+          <p>
+            Link partnerski nigdy nie wpływa na oceny, kolejność kursów w
+            katalogu ani na sekcję „polecane przez redakcję”.
+          </p>
         </Section>
 
         <Section id="kontakt" title="Kontakt">

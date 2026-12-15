@@ -203,6 +203,21 @@ export default async function CoursePage({ params, searchParams }: PageProps) {
           {course.shortDescription && (
             <p className="text-lg text-muted-foreground">{course.shortDescription}</p>
           )}
+          {course.source === "IMPORT" && !course.ownerId && (
+            <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+              Dane zebraliśmy automatycznie ze strony twórcy. Jesteś autorem tego kursu?{" "}
+              {isLoggedIn ? "Przejmij listing przyciskiem obok" : (
+                <Link href={`/login?next=/kursy/${course.slug}`} className="underline underline-offset-2">
+                  Zaloguj się i przejmij listing
+                </Link>
+              )}{" "}
+              albo{" "}
+              <Link href="/zasady#usuniecie-kursu" className="underline underline-offset-2">
+                poproś o usunięcie
+              </Link>
+              .
+            </p>
+          )}
           <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-3 text-sm">
             <Field label="Forma" value={formatLabels[course.format]} />
             {course.level && <Field label="Poziom" value={levelLabels[course.level]} />}
@@ -344,15 +359,25 @@ export default async function CoursePage({ params, searchParams }: PageProps) {
 
         {isLoggedIn && !course.ownerId && <ClaimButton courseId={course.id} />}
 
-        {course.officialUrl && (
-          <a
-            href={course.officialUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(buttonVariants({ size: "lg" }), "w-full")}
-          >
-            Przejdź do kursu →
-          </a>
+        {(course.affiliateUrl || course.officialUrl) && (
+          <div className="space-y-1">
+            <a
+              href={`/go/${course.slug}`}
+              target="_blank"
+              rel={course.affiliateUrl ? "sponsored nofollow noopener" : "nofollow noopener"}
+              className={cn(buttonVariants({ size: "lg" }), "w-full")}
+            >
+              Przejdź do kursu →
+            </a>
+            {course.affiliateUrl && (
+              <p className="text-center text-xs text-muted-foreground">
+                Link partnerski —{" "}
+                <Link href="/zasady#linki-partnerskie" className="underline underline-offset-2">
+                  co to znaczy
+                </Link>
+              </p>
+            )}
+          </div>
         )}
 
         <EmbedSnippet slug={course.slug} siteUrl={SITE_URL} />

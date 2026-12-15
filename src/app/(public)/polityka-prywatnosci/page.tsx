@@ -16,6 +16,7 @@ const TOC = [
   { id: "administrator", label: "Administrator danych" },
   { id: "zakres", label: "Jakie dane zbieramy" },
   { id: "cele", label: "Cele i podstawy prawne" },
+  { id: "tworcy", label: "Dane twórców kursów" },
   { id: "podmioty", label: "Komu powierzamy dane" },
   { id: "retencja", label: "Okres przechowywania" },
   { id: "prawa", label: "Twoje prawa" },
@@ -99,6 +100,25 @@ export default function PolitykaPrywatnosciPage() {
               { k: "Wypełnienie obowiązków prawnych", v: "art. 6 ust. 1 lit. c RODO" },
             ]}
           />
+        </Section>
+
+        <Section id="tworcy" title="Dane twórców kursów">
+          <p>
+            Katalog zawiera kursy, których dane pozyskaliśmy z publicznie
+            dostępnych stron sprzedażowych (art. 14 RODO). Jeśli kurs prowadzi
+            osoba fizyczna, przetwarzamy jej imię i nazwisko lub nazwę marki
+            podaną na stronie kursu, razem z tytułem, ceną i adresem strony.
+            Celem jest prowadzenie katalogu i ocen kursów, a podstawą nasz
+            uzasadniony interes (art. 6 ust. 1 lit. f RODO). Dane przechowujemy,
+            dopóki kurs jest w katalogu.
+          </p>
+          <p>
+            Możesz wnieść sprzeciw lub zażądać usunięcia wpisu, pisząc na{" "}
+            <a href={`mailto:${CONTACT_EMAIL}`} className="underline underline-offset-4 hover:text-foreground">
+              {CONTACT_EMAIL}
+            </a>
+            . Możesz też przejąć listing i samodzielnie poprawić dane.
+          </p>
         </Section>
 
         <Section id="podmioty" title="Komu powierzamy dane">

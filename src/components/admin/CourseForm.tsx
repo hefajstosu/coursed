@@ -27,6 +27,8 @@ export type CourseFormDefaults = {
   authorName: string;
   platformName: string;
   officialUrl: string;
+  affiliateUrl: string;
+  affiliateProgram: string;
   priceModel: string;
   language: string;
   level: string;
@@ -139,6 +141,23 @@ export function CourseForm({
           type="url"
           defaultValue={defaults.officialUrl}
           error={state.fieldErrors?.officialUrl}
+          disabled={pending}
+        />
+        <Field
+          label="Link partnerski"
+          name="affiliateUrl"
+          type="url"
+          defaultValue={defaults.affiliateUrl}
+          error={state.fieldErrors?.affiliateUrl}
+          hint="Reflink z programu partnerskiego. Przycisk „Przejdź do kursu” prowadzi wtedy tu (przez /go/…) z dopiskiem „link partnerski”. Nie wpływa na oceny."
+          disabled={pending}
+        />
+        <Field
+          label="Program partnerski"
+          name="affiliateProgram"
+          defaultValue={defaults.affiliateProgram}
+          error={state.fieldErrors?.affiliateProgram}
+          hint="Np. „Publigo – program partnerski”, „WebePartners”. Tylko do wglądu redakcji."
           disabled={pending}
         />
         <Field

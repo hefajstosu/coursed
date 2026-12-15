@@ -34,6 +34,8 @@ export default async function EditCoursePage({ params }: PageProps) {
     authorName: course.authorName ?? "",
     platformName: course.platformName ?? "",
     officialUrl: course.officialUrl ?? "",
+    affiliateUrl: course.affiliateUrl ?? "",
+    affiliateProgram: course.affiliateProgram ?? "",
     priceModel: course.priceModel ?? "",
     language: course.language ?? "",
     level: course.level ?? "",
