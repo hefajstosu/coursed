@@ -1,6 +1,7 @@
 // Znormalizowany adres strony kursu — klucz deduplikacji importu (Course.canonicalUrl,
 // ImportCandidate.canonicalUrl). Ta sama reguła jest zaimplementowana w workerze
-// `ingest/` (canonical.py); zmiany trzeba wprowadzać w obu miejscach.
+// `ingest/` (coursed_ingest/canonical.py); zmiany trzeba wprowadzać w obu miejscach,
+// a wspólne przypadki testowe są w test/fixtures/canonical-urls.json.
 
 // Parametry śledzące i partnerskie — nie identyfikują kursu, więc nie mogą wpływać na
 // deduplikację. Reflink trzymamy osobno w Course.affiliateUrl.
@@ -18,14 +19,25 @@ const DROPPED_PARAMS = new Set([
   "ref",
   "aff",
   "affiliate",
+  "affiliate_id",
   "partner",
   "pp",
+  "afp", // Publigo
+  "afp-campaign",
+  "sa", // Systeme.io
+  "affcode", // Teachable
+  "coupon",
+  "coupon_code",
 ]);
 
 function isDroppedParam(name: string): boolean {
   const key = name.toLowerCase();
   return key.startsWith("utm_") || DROPPED_PARAMS.has(key);
 }
+
+// Porządek niezależny od locale (localeCompare nie jest), taki sam jak sorted() w Pythonie
+// dla tekstu ASCII; parametry po zakodowaniu w URL są ASCII.
+const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /**
  * Zwraca znormalizowany URL albo `null`, gdy wejście nie jest adresem http(s).
@@ -49,7 +61,7 @@ export function canonicalizeUrl(input: string): string | null {
 
   const params = [...url.searchParams.entries()]
     .filter(([name]) => !isDroppedParam(name))
-    .sort(([a, av], [b, bv]) => (a === b ? av.localeCompare(bv) : a.localeCompare(b)));
+    .sort(([a, av], [b, bv]) => (a === b ? byCodeUnit(av, bv) : byCodeUnit(a, b)));
   const query = params.length > 0 ? `?${new URLSearchParams(params).toString()}` : "";
 
   return `https://${host}${port}${path === "/" ? "" : path}${query}`;

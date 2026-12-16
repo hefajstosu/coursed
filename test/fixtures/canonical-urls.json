@@ -1,0 +1,33 @@
+{
+  "_comment": "Wspólne przypadki normalizacji URL: src/lib/canonical-url.ts (Vitest) i ingest/coursed_ingest/canonical.py (pytest). Obie implementacje muszą dawać identyczny wynik.",
+  "cases": [
+    { "name": "https, małe litery w hoście, bez www", "input": "http://WWW.Example.PL/Kurs", "expected": "https://example.pl/Kurs" },
+    { "name": "bez fragmentu, ukośnika na końcu i portu domyślnego", "input": "https://example.pl:443/kurs/#cennik", "expected": "https://example.pl/kurs" },
+    { "name": "port 80 też domyślny", "input": "http://example.pl:80/kurs", "expected": "https://example.pl/kurs" },
+    { "name": "sama domena", "input": "https://example.pl/", "expected": "https://example.pl" },
+    { "name": "niestandardowy port zostaje", "input": "https://example.pl:8443/kurs", "expected": "https://example.pl:8443/kurs" },
+    { "name": "parametry śledzące i partnerskie znikają, reszta posortowana", "input": "https://example.pl/kurs?utm_source=fb&b=2&fbclid=x&a=1&ref=jan&UTM_Medium=c", "expected": "https://example.pl/kurs?a=1&b=2" },
+    { "name": "podwójne ukośniki", "input": "https://example.pl//kursy///react/", "expected": "https://example.pl/kursy/react" },
+    { "name": "Publigo afp i afp-campaign", "input": "https://szkola.pl/kurs-excel/?afp=JAN&afp-campaign=black", "expected": "https://szkola.pl/kurs-excel" },
+    { "name": "Systeme.io sa", "input": "https://kurs.systeme.io/landing?sa=sa0012345", "expected": "https://kurs.systeme.io/landing" },
+    { "name": "Teachable affcode i kupon", "input": "https://szkola.teachable.com/p/kurs?affcode=123_abc&coupon_code=BF", "expected": "https://szkola.teachable.com/p/kurs" },
+    { "name": "Thinkific ref i coupon", "input": "https://akademia.thinkific.com/courses/x?ref=abc&coupon=XYZ", "expected": "https://akademia.thinkific.com/courses/x" },
+    { "name": "Kajabi affiliate_id", "input": "https://twórca.mykajabi.com/offers/abc?affiliate_id=99", "expected": "https://xn--twrca-1ta.mykajabi.com/offers/abc" },
+    { "name": "Google i Meta click id", "input": "https://example.pl/kurs?gclid=1&gbraid=2&wbraid=3&msclkid=4&_gl=5&_ga=6", "expected": "https://example.pl/kurs" },
+    { "name": "parametry identyfikujące kurs zostają", "input": "https://example.pl/?p=123&lang=pl", "expected": "https://example.pl?lang=pl&p=123" },
+    { "name": "sortowanie po kodach znaków (wielkie litery przed małymi)", "input": "https://example.pl/k?b=1&B=2&a=3", "expected": "https://example.pl/k?B=2&a=3&b=1" },
+    { "name": "ten sam parametr dwa razy: sortowanie po wartości", "input": "https://example.pl/k?t=z&t=a", "expected": "https://example.pl/k?t=a&t=z" },
+    { "name": "spacja w wartości jako plus", "input": "https://example.pl/szukaj?q=kurs%20excel", "expected": "https://example.pl/szukaj?q=kurs+excel" },
+    { "name": "polskie znaki w wartości", "input": "https://example.pl/k?miasto=Łódź", "expected": "https://example.pl/k?miasto=%C5%81%C3%B3d%C5%BA" },
+    { "name": "polskie znaki w ścieżce", "input": "https://example.pl/kurs-łódź/", "expected": "https://example.pl/kurs-%C5%82%C3%B3d%C5%BA" },
+    { "name": "ścieżka już zakodowana zostaje bez zmian", "input": "https://example.pl/kurs-%C5%82%C3%B3d%C5%BA", "expected": "https://example.pl/kurs-%C5%82%C3%B3d%C5%BA" },
+    { "name": "pusta wartość parametru zostaje", "input": "https://example.pl/k?x=&utm_term=a", "expected": "https://example.pl/k?x=" },
+    { "name": "tylko parametry śledzące: bez znaku zapytania", "input": "https://example.pl/k?utm_source=a&fbclid=b", "expected": "https://example.pl/k" },
+    { "name": "odstępy na brzegach", "input": "  https://example.pl/kurs  ", "expected": "https://example.pl/kurs" },
+    { "name": "subdomena inna niż www zostaje", "input": "https://kursy.example.pl/a", "expected": "https://kursy.example.pl/a" },
+    { "name": "mailto odrzucony", "input": "mailto:jan@example.pl", "expected": null },
+    { "name": "javascript odrzucony", "input": "javascript:alert(1)", "expected": null },
+    { "name": "nie URL", "input": "not a url", "expected": null },
+    { "name": "ftp odrzucony", "input": "ftp://example.pl/plik", "expected": null }
+  ]
+}

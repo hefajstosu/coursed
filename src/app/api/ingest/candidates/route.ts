@@ -1,4 +1,4 @@
-import { checkIngestToken } from "@/lib/ingest-auth";
+import { guardIngest } from "@/lib/ingest-auth";
 import { ingestBatchSchema } from "@/schemas/ingest";
 import { ingestCandidates } from "@/server/ingest";
 
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 // Worker `ingest/` wysyła tu partie (max 50) kandydatów; trafiają do kolejki /admin/import.
 export async function POST(req: Request) {
-  const denied = checkIngestToken(req);
+  const denied = await guardIngest(req);
   if (denied) return denied;
 
   let body: unknown;

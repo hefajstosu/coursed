@@ -264,6 +264,13 @@ export default async function CoursePage({ params, searchParams }: PageProps) {
               <ReviewFilterTabs slug={slug} active={reviewFilterRaw} sort={reviewSort} />
             </div>
           </div>
+          <p className="text-xs text-muted-foreground">
+            Opinie wystawiają zalogowani użytkownicy. Nie sprawdzamy, czy autor kupił kurs —{" "}
+            <Link href="/zasady#weryfikacja-opinii" className="underline underline-offset-2">
+              jak dbamy o wiarygodność opinii
+            </Link>
+            .
+          </p>
           <ReviewForm
             courseId={course.id}
             initialBody={interaction?.userReviewBody ?? null}
@@ -371,9 +378,9 @@ export default async function CoursePage({ params, searchParams }: PageProps) {
             </a>
             {course.affiliateUrl && (
               <p className="text-center text-xs text-muted-foreground">
-                Link partnerski —{" "}
+                Reklama · link afiliacyjny: możemy dostać prowizję, cena się nie zmienia.{" "}
                 <Link href="/zasady#linki-partnerskie" className="underline underline-offset-2">
-                  co to znaczy
+                  Szczegóły
                 </Link>
               </p>
             )}

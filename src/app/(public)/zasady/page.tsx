@@ -9,6 +9,7 @@ export const metadata: Metadata = {
 
 const TOC = [
   { id: "rodzaje", label: "Rodzaje opinii" },
+  { id: "weryfikacja-opinii", label: "Czy sprawdzamy autorów opinii" },
   { id: "wymagania", label: "Wymagania techniczne" },
   { id: "usuwamy", label: "Co usuwamy lub ukrywamy" },
   { id: "krytyk", label: "Status zweryfikowanego krytyka" },
@@ -67,6 +68,36 @@ export default function ZasadyPage() {
             oraz <strong>opinie zweryfikowanych krytyków i redakcji</strong>. Każda opinia
             jest wyraźnie oznaczona, a ocena ogólna kursu to średnia 50/50 oceny
             użytkowników i krytyków.
+          </p>
+        </Section>
+
+        <Section id="weryfikacja-opinii" title="Czy sprawdzamy autorów opinii">
+          <p>
+            <strong>Nie sprawdzamy, czy autor opinii kupił kurs lub w nim uczestniczył</strong>{" "}
+            — nie mamy dostępu do danych sprzedaży twórców. Dbamy o wiarygodność opinii w inny
+            sposób:
+          </p>
+          <ul className="space-y-2 list-disc pl-5 marker:text-muted-foreground/60">
+            <li>
+              opinię może wystawić tylko zalogowany użytkownik (konto Google albo potwierdzony
+              adres e-mail), jedno konto to jedna opinia pod kursem;
+            </li>
+            <li>
+              automatyczne filtry i limity odrzucają spam, kopiowane treści i serie ocen
+              (szczegóły niżej);
+            </li>
+            <li>
+              każdą opinię można zgłosić, a redakcja ukrywa lub usuwa treści wystawione w celu
+              manipulacji oceną;
+            </li>
+            <li>
+              opinie krytyków są oznaczone osobno — status krytyka nadaje redakcja po sprawdzeniu
+              kompetencji i niezależności.
+            </li>
+          </ul>
+          <p>
+            Nie zamawiamy, nie kupujemy i nie piszemy opinii za użytkowników. Twórca kursu, który
+            przejął listing, nie może edytować ani usuwać opinii innych osób.
           </p>
         </Section>
 
@@ -165,7 +196,8 @@ export default function ZasadyPage() {
             Kursy dodaje redakcja, użytkownicy przez formularz zgłoszenia oraz
             nasz automat, który odwiedza publiczne strony sprzedażowe kursów.
             Automat przedstawia się jako <code>coursedbot</code>, respektuje
-            plik <code>robots.txt</code> i zapisuje wyłącznie fakty: tytuł,
+            plik <code>robots.txt</code> i zastrzeżenie eksploracji tekstu i
+            danych (<code>tdm-reservation</code>), a zapisuje wyłącznie fakty: tytuł,
             autora, cenę, formę i link. Opis piszemy własnymi słowami. Każdy
             taki wpis przed publikacją sprawdza człowiek.
           </p>
@@ -185,9 +217,10 @@ export default function ZasadyPage() {
         <Section id="linki-partnerskie" title="Linki partnerskie">
           <p>
             Przy części kursów przycisk „Przejdź do kursu” prowadzi przez link
-            partnerski — jeśli kupisz kurs, serwis może otrzymać prowizję. Cena
-            dla Ciebie się nie zmienia. Takie linki oznaczamy dopiskiem „link
-            partnerski”.
+            partnerski (afiliacyjny) — jeśli kupisz kurs, serwis może otrzymać
+            prowizję. Cena dla Ciebie się nie zmienia. To forma reklamy, dlatego
+            takie linki oznaczamy pod przyciskiem dopiskiem „Reklama · link
+            afiliacyjny”.
           </p>
           <p>
             Link partnerski nigdy nie wpływa na oceny, kolejność kursów w

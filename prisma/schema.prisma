@@ -41,6 +41,25 @@ enum ImportCandidateStatus {
   APPROVED
   REJECTED
   DUPLICATE
+  IGNORED // worker pominął stronę (nie kurs, robots.txt, TDM…) — nie trafia do redakcji
+}
+
+// Skąd worker wziął URL kandydata (statystyki skuteczności źródeł)
+enum ImportSource {
+  MANUAL
+  SERP
+  META_ADS
+  BUR
+  COMMONCRAWL
+  EXA
+}
+
+enum ImportIgnoreReason {
+  NOT_COURSE
+  ROBOTS
+  TDM
+  OPTED_OUT
+  FETCH_ERROR
 }
 
 enum CourseLevel {
@@ -395,6 +414,8 @@ model ImportCandidate {
   url              String
   domain           String
   status           ImportCandidateStatus @default(PENDING)
+  source           ImportSource          @default(MANUAL)
+  ignoreReason     ImportIgnoreReason?
   extracted        Json                  // pola kursu wyciągnięte ze strony + sygnały (np. hasAffiliateProgram)
   confidence       Float?
   extractorVersion String
@@ -410,6 +431,7 @@ model ImportCandidate {
 
   @@index([status, createdAt])
   @@index([domain])
+  @@index([source, status])
 }
 
 // Kliknięcia „Przejdź do kursu” — bez IP i danych osobowych

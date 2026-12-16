@@ -93,4 +93,5 @@ export const LIMITS = {
   courseRequest: { limit: 5, windowMs: 24 * 60 * 60 * 1000 }, // 5/dzień
   magicLinkEmail: { limit: 5, windowMs: 60 * 60 * 1000 }, // 5/h na adres e-mail
   magicLinkIp: { limit: 20, windowMs: 60 * 60 * 1000 }, // 20/h na IP
+  ingest: { limit: 600, windowMs: 60 * 60 * 1000 }, // 600/h dla workera importu (wszystkie endpointy)
 } as const;

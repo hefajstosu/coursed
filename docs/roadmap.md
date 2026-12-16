@@ -59,14 +59,15 @@ Prisma schema (courses, categories, ratings, reviews, votes, reports, requests, 
 - Serialized rating recompute (advisory lock)
 - Unit tests (Vitest) and CI (GitHub Actions)
 
-### Course import (in progress)
-- Import queue: `ImportCandidate` model, token-guarded `POST /api/ingest/candidates`, review queue at `/admin/import` (approve → draft course, reject, mark duplicate)
-- URL canonicalisation as the dedup key (`Course.canonicalUrl`, unique), shared slug helper
+### Course import (in progress — full plan in [`plan-dane.md`](plan-dane.md), stages in [`plan-dane-roadmap.md`](plan-dane-roadmap.md), both in Polish)
+- Import queue: `ImportCandidate` model, token-guarded and rate-limited ingest API (`candidates`, `lookup`, `categories`), review queue at `/admin/import` (approve → draft course, reject, mark duplicate; per-source filter; pages skipped by the worker stored as `IGNORED` and hidden by default)
+- URL canonicalisation as the dedup key (`Course.canonicalUrl`, unique), incl. affiliate params of Polish sales engines; test cases shared with the Python worker (`test/fixtures/canonical-urls.json`), shared slug helper
+- Review-verification disclosure (Omnibus Directive) on `/zasady` and above course reviews
 - Affiliate-ready outbound links: `affiliateUrl` kept separate from `officialUrl`, `/go/[slug]` redirect with bot-filtered click counter, `rel="sponsored"` + visible disclosure
 
 ## Next
 
-- **Import worker (Python, `ingest/`)** — fetch with robots.txt and per-domain rate limit, JSON-LD/OpenGraph extraction, Claude fallback, batch submit to the ingest API; discovery via Brave Search API and Web Data Commons; weekly GitHub Actions cron.
+- **Import worker (Python, `ingest/`)** — fetch with robots.txt, TDM reservation and per-domain rate limit; sales-engine fingerprinting; JSON-LD/OpenGraph extraction with Claude structured outputs; batch submit to the ingest API. Then sources: BUR (PARP) API, Google PL via DataForSEO, Meta Ad Library; weekly GitHub Actions cron.
 - **End-to-end tests (Playwright)** — sign-in, rating, review, vote, report, moderation as EDITOR, profile edit/delete; run in CI against a seeded database.
 - **#12 Newsletter / category subscriptions** — email when a new course appears in a followed category (cron + mailer).
 - **#14 Course comparison** — `/porownaj?ids=a,b,c`, side-by-side attributes and scores (max 3).

@@ -1,12 +1,12 @@
 import { db } from "@/lib/db";
-import { checkIngestToken } from "@/lib/ingest-auth";
+import { guardIngest } from "@/lib/ingest-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // Lista kategorii, do których worker (LLM) przypisuje kandydatów po `slug`.
 export async function GET(req: Request) {
-  const denied = checkIngestToken(req);
+  const denied = await guardIngest(req);
   if (denied) return denied;
 
   const categories = await db.category.findMany({

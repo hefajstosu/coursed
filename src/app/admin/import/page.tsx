@@ -17,8 +17,31 @@ const TABS = [
   { value: "APPROVED", label: "Zatwierdzone" },
   { value: "DUPLICATE", label: "Duplikaty" },
   { value: "REJECTED", label: "Odrzucone" },
+  { value: "IGNORED", label: "Pominięte" },
 ] as const;
 type Status = (typeof TABS)[number]["value"];
+
+// Strony pominięte przez worker to szum dla redakcji — zakładka widoczna tylko na żądanie.
+const HIDDEN_TAB: Status = "IGNORED";
+
+const SOURCES = [
+  { value: "MANUAL", label: "lista ręczna" },
+  { value: "SERP", label: "Google" },
+  { value: "META_ADS", label: "reklamy Meta" },
+  { value: "BUR", label: "BUR" },
+  { value: "COMMONCRAWL", label: "Common Crawl" },
+  { value: "EXA", label: "Exa" },
+] as const;
+type Source = (typeof SOURCES)[number]["value"];
+const sourceLabel = (s: string) => SOURCES.find((x) => x.value === s)?.label ?? s;
+
+const ignoreReasonLabels: Record<string, string> = {
+  NOT_COURSE: "to nie strona kursu",
+  ROBOTS: "zablokowane w robots.txt",
+  TDM: "zastrzeżenie TDM",
+  OPTED_OUT: "sprzeciw twórcy",
+  FETCH_ERROR: "błąd pobierania",
+};
 
 function readExtracted(json: Prisma.JsonValue) {
   const obj = (json ?? {}) as { course?: unknown; signals?: unknown };
@@ -39,15 +62,17 @@ export default async function ImportPage({
   const sp = await searchParams;
   const status: Status = TABS.find((t) => t.value === sp.status)?.value ?? "PENDING";
   const onlyAffiliate = sp.affiliate === "1";
+  const source: Source | null = SOURCES.find((x) => x.value === sp.source)?.value ?? null;
 
   const where: Prisma.ImportCandidateWhereInput = {
     status,
+    ...(source ? { source } : {}),
     ...(onlyAffiliate
       ? { extracted: { path: ["signals", "hasAffiliateProgram"], equals: true } }
       : {}),
   };
 
-  const [candidates, counts] = await Promise.all([
+  const [candidates, counts, sourceCounts] = await Promise.all([
     db.importCandidate.findMany({
       where,
       orderBy: [{ confidence: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
@@ -55,10 +80,16 @@ export default async function ImportPage({
       include: { course: { select: { slug: true, title: true } } },
     }),
     db.importCandidate.groupBy({ by: ["status"], _count: { _all: true } }),
+    db.importCandidate.groupBy({ by: ["source"], where: { status }, _count: { _all: true } }),
   ]);
   const countOf = (s: Status) => counts.find((c) => c.status === s)?._count._all ?? 0;
-  const href = (s: Status, aff: boolean) =>
-    `/admin/import?status=${s}${aff ? "&affiliate=1" : ""}`;
+  const href = (s: Status, aff: boolean, src: Source | null = source) => {
+    const q = new URLSearchParams({ status: s });
+    if (aff) q.set("affiliate", "1");
+    if (src) q.set("source", src);
+    return `/admin/import?${q}`;
+  };
+  const visibleTabs = TABS.filter((t) => t.value !== HIDDEN_TAB || status === HIDDEN_TAB);
 
   return (
     <div className="space-y-6">
@@ -72,7 +103,7 @@ export default async function ImportPage({
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex gap-1 rounded-md border border-border p-0.5 text-sm w-fit">
-          {TABS.map((t) => (
+          {visibleTabs.map((t) => (
             <Link
               key={t.value}
               href={href(t.value, onlyAffiliate)}
@@ -96,6 +127,32 @@ export default async function ImportPage({
         >
           {onlyAffiliate ? "✓ " : ""}Ma program partnerski
         </Link>
+        {sourceCounts.length > 1 || source ? (
+          <div className="flex flex-wrap gap-1 text-sm">
+            {sourceCounts.map((c) => (
+              <Link
+                key={c.source}
+                href={href(status, onlyAffiliate, source === c.source ? null : c.source)}
+                className={`rounded-md border px-2 py-1 transition-colors ${
+                  source === c.source
+                    ? "border-foreground text-foreground"
+                    : "border-border text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {source === c.source ? "✓ " : ""}
+                {sourceLabel(c.source)} <span className="opacity-60">{c._count._all}</span>
+              </Link>
+            ))}
+          </div>
+        ) : null}
+        {status !== HIDDEN_TAB && countOf(HIDDEN_TAB) > 0 && (
+          <Link
+            href={href(HIDDEN_TAB, false)}
+            className="ml-auto text-xs text-muted-foreground underline-offset-4 hover:underline"
+          >
+            Pominięte przez worker: {countOf(HIDDEN_TAB)}
+          </Link>
+        )}
       </div>
 
       {candidates.length === 0 ? (
@@ -155,6 +212,7 @@ export default async function ImportPage({
                         </span>
                       )}
                       {signals.salesEngine && <span>silnik: {signals.salesEngine}</span>}
+                      <span>źródło: {sourceLabel(c.source)}</span>
                       {course.categorySlugs?.length ? (
                         <span>kategorie: {course.categorySlugs.join(", ")}</span>
                       ) : null}
@@ -173,6 +231,11 @@ export default async function ImportPage({
                         >
                           {c.course.title}
                         </Link>
+                      </p>
+                    )}
+                    {c.ignoreReason && (
+                      <p className="text-xs text-muted-foreground">
+                        Pominięte: {ignoreReasonLabels[c.ignoreReason] ?? c.ignoreReason}
                       </p>
                     )}
                     {c.rejectReason && (
