@@ -62,3 +62,30 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+  ingest:
+    name: ingest (Python worker)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ingest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: ingest/uv.lock
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run ruff check . && uv run ruff format --check .
+
+      - name: Typecheck
+        run: uv run mypy
+
+      - name: Tests
+        run: uv run pytest -q

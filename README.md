@@ -43,10 +43,11 @@ Every course gets its own page with separate community and critic scores, writte
 | Data | PostgreSQL (Neon in production), Prisma 7 with the `pg` driver adapter |
 | Auth | Auth.js v5 — Google OAuth + email magic links (Resend), database sessions |
 | Validation | Zod 4 schemas shared by forms and Server Actions |
-| Rate limiting | Upstash Redis (`@upstash/ratelimit`, sliding window) with an in-memory fallback |
+| Rate limiting | Upstash Redis (`@upstash/ratelimit`, sliding window) with an in-memory fallback (also used when Redis is unreachable) |
 | UI | Tailwind CSS v4, shadcn/ui on Base UI, lucide icons, sonner |
 | Email | Resend REST API (magic links, moderation and follow notifications) |
-| Testing / CI | Vitest, GitHub Actions (lint, typecheck, tests, migrations + build against Postgres) |
+| Course import | Python 3.13 worker (`ingest/`): httpx, selectolax, pydantic, Claude structured outputs; uv, ruff, mypy strict, pytest + respx |
+| Testing / CI | Vitest, pytest, GitHub Actions (lint, typecheck, tests, migrations + build against Postgres; worker lint/types/tests) |
 | Hosting | Vercel (`fra1`), migrations applied on every deploy |
 
 ## Architecture
@@ -61,6 +62,9 @@ flowchart LR
   R --> P[Prisma 7]
   P --> DB[(PostgreSQL<br/>FTS, audit log)]
   N --> E[Resend<br/>email]
+  I[Python worker<br/>ingest/] -->|Bearer token<br/>/api/ingest/*| N
+  I -->|robots.txt, 1 rps/host| S[Creators' sites]
+  I -->|structured outputs| C[Claude API]
 ```
 
 Every mutation is a Server Action that follows the same pipeline: **validate input (Zod) → authenticate and authorize → rate-limit → write → write audit entry → `revalidatePath`**. Reads live in `src/server/queries`, writes in `src/server/actions`.
@@ -74,6 +78,7 @@ Every mutation is a Server Action that follows the same pipeline: **validate inp
 - **Authorization is checked where data is read.** The admin layout guards the UI, but every admin page and Server Action calls `requireRole()` itself, because layouts don't re-render on client-side navigation.
 - **Abuse protection.** Per-action rate limits (ratings, reviews, votes, reports, submissions, magic-link emails per address and per IP), spam heuristics (link count, caps ratio with Polish letters, cross-course duplicates), honeypot fields and bans.
 - **Google account linking.** `allowDangerousEmailAccountLinking` is enabled for Google only: Google verifies email ownership, so signing in with Google to an account created via magic link is safe and avoids the `OAuthAccountNotLinked` dead end.
+- **Course import as a separate Python service.** The worker (`ingest/`) discovers and parses course pages on creators' own sites and never touches the database: it calls a small token-guarded, rate-limited ingest API, and every candidate lands in a human review queue (`/admin/import`). URL canonicalisation is the dedup key and is implemented in both languages against one shared test fixture. Outbound links go through `/go/[slug]`, which keeps affiliate links separate from the canonical URL and counts clicks without personal data. Details in [ingest/README.md](ingest/README.md).
 - **Security headers.** HSTS, `nosniff` and a strict `frame-ancestors 'self'` everywhere except `/embed/*`, which is deliberately embeddable. JSON-LD is serialized with `<` escaped to prevent `</script>` injection, and outgoing email HTML is escaped.
 
 ## Project structure
@@ -93,6 +98,7 @@ src/
     ├── actions/           # Server Actions (mutations)
     └── queries/           # data access (reads)
 prisma/                    # schema, migrations, demo seed
+ingest/                    # Python course-import worker (own README, tests, CI job)
 docs/                      # deployment guide, product notes, roadmap
 ```
 
@@ -125,10 +131,12 @@ Google and Resend keys are optional locally: in development the login page offer
 
 ## Testing and CI
 
-Unit tests cover the domain logic that is easy to get subtly wrong: the rating model, spam heuristics, slug generation, the open-redirect guard, the rate limiter and Zod schema regressions. GitHub Actions runs lint, typecheck and tests, then applies all migrations to a fresh Postgres 16 container and builds the app.
+Unit tests cover the domain logic that is easy to get subtly wrong: the rating model, spam heuristics, slug generation, the open-redirect guard, the rate limiter, URL canonicalisation and Zod schema regressions. GitHub Actions runs lint, typecheck and tests, then applies all migrations to a fresh Postgres 16 container and builds the app. A second job runs ruff, strict mypy and pytest for the Python worker (no network: HTTP is mocked with respx and the Anthropic client is faked).
 
 ## Deployment and docs
 
 - [docs/deployment.md](docs/deployment.md) — Vercel, Neon, Upstash, Resend and Google OAuth setup
 - [docs/product.md](docs/product.md) — product concept and rating rules
 - [docs/roadmap.md](docs/roadmap.md) — what's done and what's next (`#N` references in code comments point here)
+- [ingest/README.md](ingest/README.md) — the course-import worker
+- [docs/plan-dane.md](docs/plan-dane.md), [docs/plan-dane-roadmap.md](docs/plan-dane-roadmap.md) — course data sources research and import roadmap (Polish)

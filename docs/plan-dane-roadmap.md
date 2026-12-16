@@ -11,7 +11,7 @@ Szacunki czasu podaję w dniach pracy jednej osoby z asystentem AI. To orientacy
 | E0 | Usunąć dane demo z produkcji | — | Katalog pusty, ale uczciwy | ✅ zrobione 15.12 |
 | E1 | Kolejka importu i reflinki w aplikacji | — | Infrastruktura | ✅ zrobione |
 | E2 | Domknięcie E1 i wdrożenie | 1 dzień | Można przyjmować kandydatów na produkcji | ✅ zrobione 16.12 |
-| E3 | Worker w Pythonie: ekstrakcja z listy URL-i | 4–5 dni | **Pierwsze 50–100 prawdziwych kursów** (lista ręczna) | ⬜ |
+| E3 | Worker w Pythonie: ekstrakcja z listy URL-i | 4–5 dni | **Pierwsze 50–100 prawdziwych kursów** (lista ręczna) | 🟡 kod gotowy 16.12, czeka na klucz API i listę URL-i |
 | E4 | Import z BUR | 2–3 dni | +kilkaset szkoleń, lista ~7 tys. domen firm | ⬜ (czeka na konto i zgodę PARP) |
 | E5 | Odkrywanie: Google PL (DataForSEO) i Meta Ad Library, cron | 3–4 dni | Stały dopływ kandydatów | ⬜ |
 | E6 | Twórcy: `CreatorSite`, informacja z art. 14, outreach | 2–3 dni | Zgodność z RODO, pierwsze przejęte listingi | ⬜ |
@@ -50,30 +50,31 @@ Kolejność E3 → E4 → E5 jest celowa. Najpierw kalibrujemy ekstrakcję na ma
 - [x] Limit zapytań na endpointy ingest (`rateLimit`, np. 600 na godzinę)
 - [x] Sprawdzić, czy `/zasady` mówi wprost, **jak** weryfikujemy opinie (Omnibus, art. 6 ust. 4 pkt 7). Nie mówiła: dopisana sekcja `#weryfikacja-opinii` i notka nad opiniami na stronie kursu
 - [x] Mocniejsze oznaczenie przy reflinku: „Reklama · link afiliacyjny: możemy dostać prowizję, cena się nie zmienia”
-- [ ] `INGEST_TOKEN` na Vercelu (`openssl rand -base64 32`), merge do `main`, deploy
-- [ ] Weryfikacja na produkcji: 401 bez tokenu, kandydat testowy przechodzi i znika po odrzuceniu, `/go/` działa
+- [x] `INGEST_TOKEN` na Vercelu (`openssl rand -base64 32`), merge do `main`, deploy
+- [x] Weryfikacja na produkcji: 401 bez tokenu, `lookup` i `categories` odpowiadają 200, walidacja `candidates` 422, `/go/` 404 dla nieznanego kursu. Testowego kandydata nie zapisywaliśmy na produkcji (pełny przepływ sprawdzony lokalnie)
+- [x] Przy okazji: produkcyjna baza Upstash Redis już nie istnieje (NXDOMAIN), przez co każde działanie z limitem (oceny, opinie, głosy, logowanie linkiem) zwracało 500. Limiter przechodzi teraz na pamięć, gdy Redis nie odpowiada. **Ty:** załóż nową bazę Upstash albo usuń zmienne `UPSTASH_*` z Vercela
 
 **Gotowe, gdy:** produkcja przyjmuje kandydatów, a kolejka w panelu działa.
 
 ## E3: Worker w Pythonie, ekstrakcja z listy URL-i (4–5 dni)
 
 **Szkielet:**
-- [ ] `ingest/`: Python 3.13, `uv`, `pyproject.toml`, `ruff`, `mypy --strict`, `pytest` + `respx`
-- [ ] Konfiguracja przez `pydantic-settings`: `INGEST_API_URL`, `INGEST_TOKEN`, `ANTHROPIC_API_KEY`, limity
-- [ ] Job `python` w `.github/workflows/ci.yml`
+- [x] `ingest/`: Python 3.13, `uv`, `pyproject.toml`, `ruff`, `mypy --strict`, `pytest` + `respx`
+- [x] Konfiguracja przez `pydantic-settings`: `INGEST_API_URL`, `INGEST_TOKEN`, `ANTHROPIC_API_KEY`, limity
+- [x] Job `ingest` w `.github/workflows/ci.yml` oraz ręczny workflow `ingest.yml` (przebieg na produkcję; `INGEST_TOKEN` już w sekretach GitHuba)
 
 **Pobieranie:**
-- [ ] `canonical.py`: odwzorowanie `canonical-url.ts`, testy na wspólnych fixturach z E2
-- [ ] `fetch.py`: `httpx` async, robots.txt (z cache), `tdm-reservation`, limit 1 żądania na sekundę na domenę, timeout, limit rozmiaru, cache na dysku z ETag
+- [x] `canonical.py`: odwzorowanie `canonical-url.ts`, testy na wspólnych fixturach z E2
+- [x] `fetch.py`: `httpx` async, robots.txt (z cache), `tdm-reservation` (nagłówek, meta i `/.well-known/tdmrep.json`), przekierowania sprawdzane krok po kroku, limit 1 żądania na sekundę na domenę, timeout, limit rozmiaru, cache na dysku z ETag
 
 **Ekstrakcja:**
-- [ ] `fingerprint.py`: Publigo, EasyCart, WooCommerce z LMS, Teachable, Thinkific, Kajabi, LearnWorlds, Systeme.io, Podia (tabela w `plan-dane.md` 4.4), sygnały sprzedażowe i program partnerski
-- [ ] `extract_structured.py`: `extruct` (JSON-LD, OpenGraph, microdata) i `selectolax` (ceny, przyciski, `rel=canonical`, `lang`)
-- [ ] `extract_llm.py`: SDK `anthropic`, structured outputs do modelu pydantic `CourseCandidate`, cache promptu systemowego i listy kategorii, obsługa `stop_reason` i błędów 429/5xx
+- [x] `fingerprint.py`: Publigo, EasyCart, WooCommerce z LMS, Teachable, Thinkific, Kajabi, LearnWorlds, Systeme.io, Podia (tabela w `plan-dane.md` 4.4), sygnały sprzedażowe i program partnerski
+- [x] `page.py` (zamiast `extract_structured.py`): sam `selectolax` (lexbor) — JSON-LD i OpenGraph to proste tagi, `extruct` nie dawał nic ponad to, a nie ma typów. Microdata pominięte
+- [x] `extract_llm.py`: SDK `anthropic`, structured outputs do modelu pydantic `CourseCandidate`, cache promptu systemowego i listy kategorii, obsługa `stop_reason` i błędów 429/5xx
 
 **Wysyłka i uruchamianie:**
-- [ ] `submit.py`: `lookup`, a potem partie po 50 do `/api/ingest/candidates` (razem z `IGNORED`)
-- [ ] `cli.py`: `ingest run --source manual --urls seeds.txt [--dry-run] [--limit N]` i raport na koniec przebiegu (liczby, koszt LLM)
+- [x] `pipeline.py` + `api.py`: `lookup`, a potem partie po 50 do `/api/ingest/candidates` (razem z `IGNORED`), budżet kosztu na przebieg, raport JSONL w `runs/`
+- [x] `cli.py`: `ingest run --source manual --urls seeds.txt [--dry-run] [--limit N] [--no-llm]`, `ingest check URL [--llm]`, raport na koniec przebiegu (liczby, koszt LLM)
 
 **Kalibracja:**
 - [ ] **Zestaw testowy 50 stron** (`ingest/eval/`): 30 kursów, 10 nie-kursów, 10 trudnych przypadków, z ręcznie opisanym oczekiwanym wynikiem
@@ -83,7 +84,12 @@ Kolejność E3 → E4 → E5 jest celowa. Najpierw kalibrujemy ekstrakcję na ma
 - [ ] Przebieg na produkcję i przegląd kolejki: **pierwsze kursy opublikowane**
 
 **Dokumentacja:**
-- [ ] README `ingest/` (architektura, kontrakt API, uruchamianie, jak powstało z AI) i link z głównego README
+- [x] README `ingest/` (architektura, kontrakt API, uruchamianie, jak powstało z AI) i link z głównego README
+
+**Ustalenia z testów na prawdziwych stronach (16.12):**
+- Serwery prawie zawsze odpowiadają gzipem — pierwsza wersja `fetch.py` rozpakowywała treść dwa razy i każda strona wyglądała na zablokowaną w robots.txt. Naprawione, z testem regresji.
+- Artykuły *o* kursach (poradniki) mają dużo słów „kurs” i przycisk „zamów” — odsiew wymaga teraz twardego sygnału sprzedaży (cena, koszyk albo silnik sprzedaży), inaczej strona nie idzie do modelu.
+- Strony marketingowe samych platform (np. systeme.io) przechodziły odsiew. Teraz główne domeny platform i marketplace’ów (`PLATFORM_HOSTS` w `pipeline.py`) są pomijane bez pobierania; kursy na subdomenach twórców (`szkola.teachable.com`) przechodzą dalej.
 
 **Gotowe, gdy:** ≥ 80% pól poprawnych bez edycji na zestawie testowym, a na produkcji jest co najmniej 50 opublikowanych kursów.
 
@@ -167,8 +173,8 @@ Kolejność E3 → E4 → E5 jest celowa. Najpierw kalibrujemy ekstrakcję na ma
 
 | Kiedy | Co |
 |---|---|
-| teraz | Usunąć zmienną `CLEANUP_TOKEN` z Vercela |
-| przed E3 | Lista 50–100 URL-i kursów twórców; klucz Anthropic API |
+| teraz | Usunąć zmienną `CLEANUP_TOKEN` z Vercela; nowa baza Upstash Redis (stara nie istnieje) i jej dane w `UPSTASH_REDIS_REST_*` |
+| przed E3 | Lista 50–100 URL-i kursów twórców; klucz Anthropic API w `ingest/.env` i jako sekret GitHuba `ANTHROPIC_API_KEY` |
 | przed E4 | Konto w BUR przez login.gov.pl, mail do PARP w sprawie licencji |
 | przed E5 | Konto DataForSEO; weryfikacja na Facebooku pod Meta Ad Library |
 | przed E6 | Akceptacja treści maila z informacją z art. 14 |

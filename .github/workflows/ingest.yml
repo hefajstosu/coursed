@@ -1,0 +1,71 @@
+name: Ingest
+
+# Przebieg workera importu na produkcję. Na razie tylko ręcznie (Actions → Ingest → Run
+# workflow); cotygodniowy cron dojdzie razem z odkrywaniem źródeł (docs/plan-dane-roadmap.md, E5).
+on:
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: Plik z URL-ami (ścieżka w repo)
+        default: ingest/seeds/manual.txt
+      source:
+        description: Źródło URL-i
+        type: choice
+        options: [manual, serp, meta_ads, bur, commoncrawl, exa]
+        default: manual
+      limit:
+        description: Maks. liczba nowych URL-i
+        default: "100"
+      dry_run:
+        description: Tylko raport, bez wysyłki do kolejki
+        type: boolean
+        default: true
+
+concurrency:
+  group: ingest
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ingest
+    env:
+      INGEST_API_URL: https://coursed.pl
+      INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      RUN_BUDGET_USD: "5"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: ingest/uv.lock
+
+      - run: uv sync --locked --no-dev
+
+      - name: Run
+        env:
+          URLS: ${{ github.workspace }}/${{ inputs.urls }}
+          SOURCE: ${{ inputs.source }}
+          LIMIT: ${{ inputs.limit }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: |
+          uv run ingest run --urls "$URLS" --source "$SOURCE" --limit "$LIMIT" $DRY_RUN | tee summary.json
+          {
+            echo "### Ingest: $SOURCE"
+            echo '```json'
+            cat summary.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ingest-run-${{ github.run_id }}
+          path: ingest/runs/
+          retention-days: 30

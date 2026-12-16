@@ -1,0 +1,2 @@
+# Lista startowa: strony sprzedażowe kursów polskich twórców, jeden URL na linię.
+# Komentarze po # są pomijane. Uruchomienie: uv run ingest run --urls seeds/manual.txt --dry-run
