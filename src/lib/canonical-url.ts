@@ -35,8 +35,8 @@ function isDroppedParam(name: string): boolean {
   return key.startsWith("utm_") || DROPPED_PARAMS.has(key);
 }
 
-// Porządek niezależny od locale (localeCompare nie jest), taki sam jak sorted() w Pythonie
-// dla tekstu ASCII; parametry po zakodowaniu w URL są ASCII.
+// Porządek niezależny od locale (localeCompare nie jest). Jednostki UTF-16 dają ten sam
+// wynik co sorted() w Pythonie dla wszystkich znaków poza rzadkimi spoza BMP.
 const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /**

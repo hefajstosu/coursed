@@ -23,8 +23,10 @@ const upstashUrl = process.env.UPSTASH_REDIS_REST_URL;
 const upstashToken = process.env.UPSTASH_REDIS_REST_TOKEN;
 const useUpstash = !!(upstashUrl && upstashToken);
 
+// Bez ponowień: przy awarii Redisa i tak przechodzimy na fallback, a 5 domyślnych
+// prób z backoffem dokładałoby sekundy do każdego żądania.
 const redis: Redis | null = useUpstash
-  ? new Redis({ url: upstashUrl!, token: upstashToken! })
+  ? new Redis({ url: upstashUrl!, token: upstashToken!, retry: { retries: 0 } })
   : null;
 
 const limiterCache = new Map<string, Ratelimit>();
@@ -74,14 +76,28 @@ export async function rateLimit(
 ): Promise<RateLimitResult> {
   const limiter = getLimiter(config);
   if (limiter) {
-    const r = await limiter.limit(key);
-    return {
-      ok: r.success,
-      remaining: r.remaining,
-      resetAt: r.reset,
-    };
+    try {
+      const r = await limiter.limit(key);
+      return {
+        ok: r.success,
+        remaining: r.remaining,
+        resetAt: r.reset,
+      };
+    } catch (e) {
+      // Awaria Redisa (np. usunięta baza) nie może wyłączyć ocen, opinii i logowania —
+      // limit działa dalej per instancja, a błąd ląduje w logach.
+      logUpstashFailure(e);
+    }
   }
   return memoryRateLimit(key, config);
+}
+
+let lastUpstashLog = 0;
+function logUpstashFailure(e: unknown) {
+  const now = Date.now();
+  if (now - lastUpstashLog < 60_000) return;
+  lastUpstashLog = now;
+  console.error("[rate-limit] Upstash niedostępny, używam limitów w pamięci:", e);
 }
 
 // Predefiniowane limity per akcja
