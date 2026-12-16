@@ -46,7 +46,9 @@ uv run ingest run --urls seeds/manual.txt --limit 50     # submit to the review 
 uv run ingest run --urls seeds/manual.txt --no-llm       # fetch + fingerprint only
 ```
 
-On production the same command runs from GitHub Actions (`.github/workflows/ingest.yml`,
+Against production from your machine: keep the production token in `ingest/.env.production`
+(git-ignored) and run `uv run --env-file .env.production ingest run …`.
+On production the same command also runs from GitHub Actions (`.github/workflows/ingest.yml`,
 manual trigger; secrets `INGEST_TOKEN` and `ANTHROPIC_API_KEY`).
 
 ### Model and cost
