@@ -175,7 +175,7 @@ Relacja: `Course.creatorSiteId?` oraz `ImportCandidate.creatorSiteId?`.
 
 - `POST /api/ingest/lookup`: przyjmuje `{ urls: string[≤500] }` i zwraca `{ known: { [canonicalUrl]: "course" | "candidate" | "ignored" | "opted_out" } }`. Worker pyta, zanim cokolwiek pobierze.
 - `POST /api/ingest/candidates`: już istnieje. Dochodzi pole `source` i możliwość wysłania `status: "IGNORED"` z powodem.
-- `POST /api/ingest/sites`: upsert `CreatorSite` po domenie.
+- ~~`POST /api/ingest/sites`~~ — zrezygnowaliśmy z osobnego endpointu: `CreatorSite` aktualizuje się przy `POST /api/ingest/candidates` z sygnałów kandydata (`siteName`, `contactEmail`, silnik, program partnerski). Odpowiedź `blocked` oznacza domenę po sprzeciwie.
 - Wszystkie endpointy chroni Bearer `INGEST_TOKEN`. Stały limit zapytań na token przez istniejący `rateLimit` (`src/lib/rate-limit.ts`), np. 600 na godzinę.
 
 ### 4.3. Pipeline jednej strony

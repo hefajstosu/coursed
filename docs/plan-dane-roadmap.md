@@ -14,7 +14,7 @@ Szacunki czasu podaję w dniach pracy jednej osoby z asystentem AI. To orientacy
 | E3 | Worker w Pythonie: ekstrakcja z listy URL-i | 4–5 dni | **Pierwsze 50–100 prawdziwych kursów** (lista ręczna) | 🟡 kod gotowy 16.12, czeka na klucz API i listę URL-i |
 | E4 | Import z BUR | 2–3 dni | +kilkaset szkoleń, lista ~7 tys. domen firm | ⬜ (czeka na konto i zgodę PARP) |
 | E5 | Odkrywanie: Google PL (DataForSEO) i Meta Ad Library, cron | 3–4 dni | Stały dopływ kandydatów | ⬜ |
-| E6 | Twórcy: `CreatorSite`, informacja z art. 14, outreach | 2–3 dni | Zgodność z RODO, pierwsze przejęte listingi | ⬜ |
+| E6 | Twórcy: `CreatorSite`, informacja z art. 14, outreach | 2–3 dni | Zgodność z RODO, pierwsze przejęte listingi | 🟡 kod gotowy 16.12, czeka na akceptację treści maila |
 | E7 | Reflinki w praktyce | ciągłe | Pierwsze linki partnerskie | ⬜ |
 | E8 | Skalowanie: Common Crawl i Exa, utrzymanie | 3–5 dni | Tysiące kandydatów, kontrola jakości | ⬜ |
 
@@ -130,15 +130,17 @@ Kolejność E3 → E4 → E5 jest celowa. Najpierw kalibrujemy ekstrakcję na ma
 
 ## E6: Twórcy, RODO i outreach (2–3 dni, przed dużym wolumenem z E5)
 
-- [ ] Model `CreatorSite` (domena, nazwa, silnik, program partnerski, `contactEmail`, `robotsAllowed`, `tdmReserved`, `art14NoticeSentAt`, `optedOutAt`), relacje z `Course` i `ImportCandidate`
-- [ ] `POST /api/ingest/sites`: upsert z workera (silnik, program, publiczny e-mail kontaktowy ze strony)
-- [ ] `/admin/tworcy`: lista domen z liczbą kursów, kliknięć w `/go`, silnikiem, programem partnerskim i statusem informacji z art. 14
-- [ ] **Informacja z art. 14 RODO:** szablon maila (kto, co, skąd, cel i podstawa, prawa, link do przejęcia listingu i do usunięcia). Wysyłka po zatwierdzeniu pierwszego kursu z domeny (Resend), zapis `art14NoticeSentAt`, termin maksymalnie 30 dni
-- [ ] Test uzasadnionego interesu (krótki dokument w `docs/`, poza repo publicznym, jeśli wolisz)
-- [ ] Sprzeciw lub usunięcie: akcja w panelu „usuń kursy domeny i zablokuj”, która ustawia `optedOutAt`. `lookup` zwraca wtedy `opted_out`, a worker pomija domenę
+- [x] Model `CreatorSite` (domena, nazwa, silnik, program partnerski, `contactEmail`, `art14NoticeSentAt`, `optedOutAt`, `optOutNote`). Wiązany z kursami i kandydatami **po domenie**, bez kluczy obcych (kurs może istnieć przed domeną i odwrotnie). `robotsAllowed`/`tdmReserved` pominięte — worker i tak zapisuje takie strony jako `IGNORED` z powodem
+- [x] Zamiast osobnego `POST /api/ingest/sites`: serwer aktualizuje `CreatorSite` przy każdym `POST /api/ingest/candidates` z sygnałów kandydata (`siteName`, `salesEngine`, program partnerski, `contactEmail`). E-mail ustawiony wcześniej, np. ręcznie, nie jest nadpisywany. Worker szuka publicznego adresu na stronie (mailto i tekst, także stopka) i woli adres w domenie strony
+- [x] `/admin/tworcy`: lista domen z liczbą kursów (opublikowane, szkice, w kolejce), kliknięciami w `/go` z 30 dni, silnikiem, programem partnerskim, e-mailem i statusem informacji z art. 14; widoki „do wysłania”, „program partnerski”, „sprzeciw”
+- [x] **Informacja z art. 14 RODO:** szablon `art14NoticeEmail` w `src/lib/mailer.ts` (administrator, dane i źródło, cel i podstawa, odbiorcy i transfer poza EOG, okres, prawa ze sprzeciwem i skargą do UODO, link do przejęcia listingu). Wysyłka **ręcznie** przyciskiem w panelu (tylko ADMIN), zapis `art14NoticeSentAt` i audyt. Termin liczony od zapisania pierwszego kandydata z domeny (wtedy pozyskujemy dane), panel oznacza przekroczone terminy
+- [ ] **Ty:** przeczytać i zatwierdzić treść maila z art. 14. Po akceptacji można włączyć wysyłkę automatyczną po publikacji pierwszego kursu z domeny
+- [ ] Test uzasadnionego interesu (krótki dokument, poza repo publicznym, jeśli wolisz)
+- [x] Sprzeciw lub usunięcie: akcja w panelu „Sprzeciw / usuń” (tylko ADMIN) ustawia `optedOutAt`, przenosi opublikowane kursy domeny bez właściciela do szkiców, oczekujących kandydatów oznacza `IGNORED/OPTED_OUT`. `lookup` zwraca `opted_out` dla każdego URL-a z domeny, `candidates` odpowiada `blocked`. Blokadę da się zdjąć
+- [x] Minimalizacja: odrzucony kandydat traci nazwisko autora i e-mail z zapisanych danych; polityka prywatności opisuje e-mail kontaktowy, zachowanie samej domeny po sprzeciwie i Anthropic jako odbiorcę
 - [ ] Formularz „usuń mój kurs” zamiast samego maila (opcjonalnie)
 
-**Gotowe, gdy:** każda domena z opublikowanym kursem ma wysłaną informację, a sprzeciw działa w jedną minutę.
+**Gotowe, gdy:** każda domena z opublikowanym kursem ma wysłaną informację, a sprzeciw działa w jedną minutę. Kod jest gotowy (16.12), sprzeciw sprawdzony end-to-end lokalnie. Brakuje akceptacji treści maila.
 
 ## E7: Reflinki w praktyce (ciągłe)
 

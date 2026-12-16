@@ -107,10 +107,13 @@ export default function PolitykaPrywatnosciPage() {
             Katalog zawiera kursy, których dane pozyskaliśmy z publicznie
             dostępnych stron sprzedażowych (art. 14 RODO). Jeśli kurs prowadzi
             osoba fizyczna, przetwarzamy jej imię i nazwisko lub nazwę marki
-            podaną na stronie kursu, razem z tytułem, ceną i adresem strony.
+            podaną na stronie kursu, razem z tytułem, ceną i adresem strony,
+            a także publiczny adres e-mail kontaktowy ze strony — wyłącznie po to,
+            by wysłać informację o przetwarzaniu i odpowiadać na prośby twórcy.
             Celem jest prowadzenie katalogu i ocen kursów, a podstawą nasz
             uzasadniony interes (art. 6 ust. 1 lit. f RODO). Dane przechowujemy,
-            dopóki kurs jest w katalogu.
+            dopóki kurs jest w katalogu. Po sprzeciwie zachowujemy jedynie domenę
+            strony i datę sprzeciwu, żeby nie zaimportować jej kursów ponownie.
           </p>
           <p>
             Możesz wnieść sprzeciw lub zażądać usunięcia wpisu, pisząc na{" "}
@@ -130,9 +133,13 @@ export default function PolitykaPrywatnosciPage() {
             items={[
               { k: "Vercel", v: "hosting aplikacji" },
               { k: "Neon", v: "baza danych (Postgres, region UE)" },
-              { k: "Resend", v: "wysyłka wiadomości e-mail (linki logowania)" },
+              { k: "Resend", v: "wysyłka wiadomości e-mail (linki logowania, powiadomienia)" },
               { k: "Upstash", v: "limitowanie nadużyć (rate-limit)" },
               { k: "Google", v: "logowanie przez konto Google (OAuth)" },
+              {
+                k: "Anthropic",
+                v: "analiza treści publicznych stron kursów przy imporcie do katalogu (model Claude)",
+              },
             ]}
           />
           <p>

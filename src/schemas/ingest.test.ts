@@ -66,3 +66,13 @@ describe("ingestLookupSchema", () => {
     expect(ingestLookupSchema.safeParse({ urls: [] }).success).toBe(false);
   });
 });
+
+describe("ingestSignalsSchema", () => {
+  it("normalises contact email and rejects garbage", async () => {
+    const { ingestSignalsSchema } = await import("./ingest");
+    expect(ingestSignalsSchema.parse({ contactEmail: " Kontakt@Kurs.PL " }).contactEmail).toBe(
+      "kontakt@kurs.pl",
+    );
+    expect(ingestSignalsSchema.safeParse({ contactEmail: "nie-mail" }).success).toBe(false);
+  });
+});

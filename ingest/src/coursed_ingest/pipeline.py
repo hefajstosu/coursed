@@ -31,7 +31,7 @@ from .models import (
     Signals,
     Source,
 )
-from .page import Page, parse_page
+from .page import Page, contact_email, parse_page
 
 Outcome = Literal[
     "candidate", "ignored", "needs_llm", "skipped_known", "skipped_budget", "llm_error", "invalid"
@@ -128,12 +128,20 @@ def build_course(page: Page, ext: LlmExtraction) -> CourseData | None:
     )
 
 
-def build_signals(fp: Fingerprint, is_course: bool | None) -> Signals:
+def build_signals(
+    fp: Fingerprint,
+    is_course: bool | None,
+    *,
+    site_name: str | None = None,
+    contact: str | None = None,
+) -> Signals:
     return Signals(
         is_course_page=is_course,
         sales_engine=fp.engine,
         has_affiliate_program=fp.has_affiliate_program or None,
         affiliate_program_url=fp.affiliate_program_url,  # type: ignore[arg-type]
+        site_name=_clip(site_name, 200),
+        contact_email=contact,
     )
 
 
@@ -239,7 +247,13 @@ class Pipeline:
             canonical_url=page.canonical if same_site else None,
             confidence=max(0.0, min(1.0, ext.confidence)),
             course=course,
-            signals=build_signals(fp, True),
+            # E-mail i nazwę strony wysyłamy tylko dla kursów — do informacji z art. 14
+            signals=build_signals(
+                fp,
+                True,
+                site_name=page.og.get("og:site_name") or ext.brand_name,
+                contact=contact_email(page, url_domain(canonical)),
+            ),
         )
         return result
 

@@ -478,3 +478,26 @@ model AuditLog {
   @@index([entity, entityId])
   @@index([actorId, createdAt])
 }
+
+// Domena twórcy lub szkoły, z której pochodzą importowane kursy (plan-dane.md 4.1).
+// Wiązana z kursami i kandydatami po domenie (host canonicalUrl), bez kluczy obcych —
+// kurs może istnieć, zanim domena trafi do workera, i odwrotnie.
+model CreatorSite {
+  id                  String    @id @default(cuid())
+  domain              String    @unique
+  name                String?
+  salesEngine         String?
+  hasAffiliateProgram Boolean   @default(false)
+  affiliateProgramUrl String?
+  // Publiczny adres kontaktowy ze strony — adresat informacji z art. 14 RODO
+  contactEmail        String?
+  art14NoticeSentAt   DateTime?
+  // Sprzeciw twórcy: kursy domeny wycofane, worker pomija domenę, API odrzuca kandydatów
+  optedOutAt          DateTime?
+  optOutNote          String?
+  lastSeenAt          DateTime  @default(now())
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([optedOutAt])
+}

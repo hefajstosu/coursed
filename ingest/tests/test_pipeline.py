@@ -90,6 +90,8 @@ async def test_run_submits_course_and_ignored_page(settings: Settings) -> None:
     assert course.canonical_url == "https://akademiatabel.pl/kurs/excel-analityk/"
     assert course.signals is not None and course.signals.sales_engine == "publigo"
     assert course.signals.has_affiliate_program
+    assert course.signals.site_name == "Akademia Tabel"
+    assert course.signals.contact_email is None  # fixtura nie ma adresu
 
     blog = by_outcome["ignored"].candidate
     assert isinstance(blog, IgnoredCandidate) and blog.ignore_reason == "not_course"

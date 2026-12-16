@@ -24,6 +24,12 @@ _NOISE = (
 _PRICE_RE = re.compile(r"(?<![\w,.])(\d{1,3}(?:[  .]\d{3})*|\d+)(?:[,.](\d{2}))?\s?(zł|PLN|pln)\b")
 _WS_RE = re.compile(r"[ \t ]+")
 _BLANK_LINES_RE = re.compile(r"\n{3,}")
+_EMAIL_RE = re.compile(r"[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}", re.IGNORECASE)
+# Adresy, które nie są kontaktem z twórcą (zasoby @2x, przykłady, systemowe)
+_EMAIL_IGNORE = re.compile(
+    r"\.(png|jpe?g|gif|webp|svg)$|@(example|sentry|wixpress|domain)\.|^(no-?reply)@",
+    re.IGNORECASE,
+)
 
 
 @dataclass
@@ -46,6 +52,7 @@ class Page:
     text: str = ""
     links: list[Link] = field(default_factory=list)
     prices_pln: list[float] = field(default_factory=list)
+    emails: list[str] = field(default_factory=list)
 
 
 def _clean(s: str | None) -> str | None:
@@ -121,6 +128,34 @@ def _links(tree: HTMLParser, base_url: str) -> list[Link]:
     return out
 
 
+def _emails(tree: HTMLParser) -> list[str]:
+    """Publiczne adresy e-mail z całej strony (także ze stopki): mailto, potem tekst."""
+    found = [
+        (a.attributes.get("href") or "")[7:].split("?")[0] for a in tree.css('a[href^="mailto:" i]')
+    ]
+    body = tree.body
+    if body is not None:
+        found.extend(_EMAIL_RE.findall(body.text(separator=" ")))
+    out: list[str] = []
+    for raw in found:
+        email = raw.strip().lower()
+        if _EMAIL_RE.fullmatch(email) and not _EMAIL_IGNORE.search(email) and email not in out:
+            out.append(email)
+    return out
+
+
+def contact_email(page: Page, site_domain: str) -> str | None:
+    """Adres kontaktowy twórcy; pierwszeństwo ma adres w domenie strony (kontakt@, biuro@…)."""
+
+    def same_site(email: str) -> bool:
+        mail_domain = email.rsplit("@", 1)[1]
+        return site_domain == mail_domain or site_domain.endswith("." + mail_domain)
+
+    same = [e for e in page.emails if same_site(e)]
+    candidates = same or page.emails
+    return candidates[0] if candidates else None
+
+
 def _attr(node: Node | None, name: str) -> str | None:
     return _clean(node.attributes.get(name)) if node else None
 
@@ -149,6 +184,7 @@ def parse_page(html: str, url: str) -> Page:
     # TDMRep (W3C CG): <meta name="tdm-reservation" content="1"> zastrzega eksplorację
     page.tdm_reserved = _meta(tree, name="tdm-reservation") == "1"
     page.links = _links(tree, url)
+    page.emails = _emails(tree)
     page.text = _visible_text(tree)
     page.prices_pln = [
         p for m in _PRICE_RE.finditer(page.text) if (p := _parse_price(m)) is not None

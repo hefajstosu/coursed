@@ -63,12 +63,13 @@ Prisma schema (courses, categories, ratings, reviews, votes, reports, requests, 
 - Import queue: `ImportCandidate` model, token-guarded and rate-limited ingest API (`candidates`, `lookup`, `categories`), review queue at `/admin/import` (approve → draft course, reject, mark duplicate; per-source filter; pages skipped by the worker stored as `IGNORED` and hidden by default)
 - URL canonicalisation as the dedup key (`Course.canonicalUrl`, unique), incl. affiliate params of Polish sales engines; test cases shared with the Python worker (`test/fixtures/canonical-urls.json`), shared slug helper
 - Review-verification disclosure (Omnibus Directive) on `/zasady` and above course reviews
+- Creator sites (`/admin/tworcy`): per-domain stats, GDPR art. 14 notice sent from the panel, one-click opt-out that unpublishes the domain's courses and blocks re-import
 - Python worker [`ingest/`](../ingest/README.md): polite fetching (robots.txt, TDM reservation, per-host delay), sales-engine fingerprinting, Claude structured-output extraction, batch submit; manual GitHub Actions run
 - Affiliate-ready outbound links: `affiliateUrl` kept separate from `officialUrl`, `/go/[slug]` redirect with bot-filtered click counter, `rel="sponsored"` + visible disclosure
 
 ## Next
 
-- **Course import: sources** — BUR (PARP) API, Google PL via DataForSEO, Meta Ad Library; weekly GitHub Actions cron; creator notices (GDPR art. 14) and opt-out before high-volume discovery. See [`plan-dane-roadmap.md`](plan-dane-roadmap.md).
+- **Course import: sources** — BUR (PARP) API, Google PL via DataForSEO, Meta Ad Library; weekly GitHub Actions cron. See [`plan-dane-roadmap.md`](plan-dane-roadmap.md).
 - **End-to-end tests (Playwright)** — sign-in, rating, review, vote, report, moderation as EDITOR, profile edit/delete; run in CI against a seeded database.
 - **#12 Newsletter / category subscriptions** — email when a new course appears in a followed category (cron + mailer).
 - **#14 Course comparison** — `/porownaj?ids=a,b,c`, side-by-side attributes and scores (max 3).

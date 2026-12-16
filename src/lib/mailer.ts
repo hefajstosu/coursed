@@ -7,18 +7,21 @@ const FROM = process.env.EMAIL_FROM ?? "coursed.pl <noreply@coursed.pl>";
 /**
  * Wysyłka maila przez Resend REST API (ten sam klucz co magic-link auth).
  * Best-effort: bez klucza to no-op (dev), błędy logujemy, nie rzucamy —
- * powiadomienia nie mogą wywalić akcji biznesowej.
+ * powiadomienia nie mogą wywalić akcji biznesowej. Zwraca, czy mail wyszedł
+ * (dla wysyłek, które trzeba odnotować, np. informacja z art. 14 RODO).
  */
 export async function sendEmail({
   to,
   subject,
   html,
+  replyTo,
 }: {
   to: string | string[];
   subject: string;
   html: string;
-}): Promise<void> {
-  if (!RESEND_KEY) return;
+  replyTo?: string;
+}): Promise<boolean> {
+  if (!RESEND_KEY) return false;
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -26,15 +29,19 @@ export async function sendEmail({
         Authorization: `Bearer ${RESEND_KEY}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ from: FROM, to, subject, html }),
+      body: JSON.stringify({ from: FROM, to, subject, html, reply_to: replyTo }),
     });
     if (!res.ok) {
       console.error("[mailer] Resend błąd", res.status, await res.text().catch(() => ""));
     }
+    return res.ok;
   } catch (e) {
     console.error("[mailer] wysyłka nieudana", e);
+    return false;
   }
 }
+
+export const isEmailConfigured = () => !!RESEND_KEY;
 
 /** Escape wartości wstawianych w treść HTML maila (anty-injection). */
 function esc(s: string): string {
@@ -122,6 +129,66 @@ export function newReviewEmail(input: { courseTitle: string; courseSlug: string 
         <a href="${absoluteUrl(`/kursy/${input.courseSlug}#opinie`)}" style="color:#18181b">${esc(input.courseTitle)}</a>,
         który obserwujesz.</p>
        <p style="font-size:12px;color:#71717a">Aby przestać obserwować, otwórz stronę kursu i kliknij „Obserwujesz".</p>`,
+    ),
+  };
+}
+
+/**
+ * Informacja z art. 14 RODO dla twórcy, którego kursy trafiły do katalogu z publicznej
+ * strony (plan-dane.md 7). Zawiera elementy wymagane przez art. 14 ust. 1–2.
+ */
+export function art14NoticeEmail(input: {
+  domain: string;
+  courses: { title: string; slug: string }[];
+  contactEmail: string;
+}) {
+  const list = input.courses
+    .slice(0, 10)
+    .map(
+      (c) =>
+        `<li><a href="${absoluteUrl(`/kursy/${c.slug}`)}" style="color:#18181b">${esc(c.title)}</a></li>`,
+    )
+    .join("");
+  const more = input.courses.length > 10 ? `<li>…i ${input.courses.length - 10} innych</li>` : "";
+  const p = (html: string) => `<p style="font-size:14px;line-height:1.6">${html}</p>`;
+  const contact = `<a href="mailto:${esc(input.contactEmail)}" style="color:#18181b">${esc(input.contactEmail)}</a>`;
+
+  return {
+    subject: `Kursy z ${input.domain} w katalogu coursed.pl — informacja o danych`,
+    html: layout(
+      "Twoje kursy są w katalogu coursed.pl",
+      [
+        p(
+          `Dzień dobry, coursed.pl to katalog kursów z opiniami uczestników. Dodaliśmy do niego kursy ze strony <strong>${esc(input.domain)}</strong>:`,
+        ),
+        `<ul style="font-size:14px;line-height:1.6">${list}${more}</ul>`,
+        p(
+          "Jeśli na stronie kursu występuje imię i nazwisko prowadzącego, jest to dana osobowa, dlatego przekazujemy poniższe informacje (art. 14 RODO).",
+        ),
+        p(
+          "<strong>Administrator:</strong> 1000 Miast Tomasz Wilkosz, pl. Grodnicki 1, 70-210 Szczecin, NIP 9551896675, kontakt: " +
+            contact +
+            ".",
+        ),
+        p(
+          "<strong>Jakie dane i skąd:</strong> imię i nazwisko lub nazwa marki prowadzącego, tytuł, cena i adres strony kursu oraz publiczny adres e-mail kontaktowy — z publicznie dostępnej strony " +
+            esc(input.domain) +
+            ". Opis kursu w katalogu piszemy własnymi słowami.",
+        ),
+        p(
+          "<strong>Cel i podstawa:</strong> prowadzenie katalogu i ocen kursów — nasz prawnie uzasadniony interes oraz interes osób szukających kursów (art. 6 ust. 1 lit. f RODO). Adres e-mail wykorzystujemy tylko do kontaktu w sprawie wpisu.",
+        ),
+        p(
+          "<strong>Odbiorcy:</strong> dostawcy usług IT działający na nasze polecenie (hosting Vercel, baza danych Neon, wysyłka e-mail Resend, analiza treści stron Anthropic). Część z nich może przetwarzać dane poza EOG na podstawie standardowych klauzul umownych.",
+        ),
+        p(
+          "<strong>Okres:</strong> dopóki kurs jest w katalogu. Po sprzeciwie zachowujemy tylko domenę i datę sprzeciwu, aby nie dodać kursów ponownie.",
+        ),
+        p(
+          `<strong>Twoje prawa:</strong> dostęp do danych, sprostowanie, usunięcie, ograniczenie przetwarzania, <strong>sprzeciw</strong> (art. 21 RODO) oraz skarga do Prezesa UODO. Wystarczy odpowiedzieć na tę wiadomość albo napisać na ${contact}. Możesz też <a href="${absoluteUrl("/zasady#usuniecie-kursu")}" style="color:#18181b">przejąć listing</a> i samodzielnie poprawić dane.`,
+        ),
+        p("Nie podejmujemy wobec Ciebie zautomatyzowanych decyzji ani nie profilujemy."),
+      ].join(""),
     ),
   };
 }

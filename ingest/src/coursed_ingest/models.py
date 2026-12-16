@@ -51,6 +51,11 @@ class Signals(ApiModel):
     sales_engine: Text100 | None = None
     has_affiliate_program: bool | None = None
     affiliate_program_url: HttpUrl | None = None
+    # Dane domeny (CreatorSite): nazwa marki i publiczny e-mail — adresat informacji z art. 14
+    site_name: Text200 | None = None
+    contact_email: (
+        Annotated[str, Field(max_length=200, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")] | None
+    ) = None
 
 
 class ExtractedCandidate(ApiModel):
@@ -96,5 +101,5 @@ class Known(ApiModel):
 class SubmitResult(ApiModel):
     url: str
     canonical_url: str | None
-    status: Literal["created", "updated", "duplicate", "invalid"]
+    status: Literal["created", "updated", "duplicate", "invalid", "blocked"]
     existing: Literal["candidate", "course"] | None = None

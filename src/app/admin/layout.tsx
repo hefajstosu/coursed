@@ -7,6 +7,7 @@ const NAV = [
   { href: "/admin/kursy", label: "Kursy" },
   { href: "/admin/zgloszenia", label: "Zgłoszenia kursów" },
   { href: "/admin/import", label: "Import" },
+  { href: "/admin/tworcy", label: "Twórcy" },
   { href: "/admin/przejecia", label: "Przejęcia listingów" },
   { href: "/admin/opinie", label: "Opinie" },
   { href: "/admin/kategorie", label: "Kategorie" },

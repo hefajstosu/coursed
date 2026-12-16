@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import type { Prisma } from "@/generated/prisma/client";
 import { requireRole } from "@/lib/auth-helpers";
 import { db } from "@/lib/db";
 import { logAudit } from "@/lib/audit";
@@ -18,6 +19,15 @@ const fail = (e: unknown): ImportActionResult => ({
   ok: false,
   error: e instanceof Error ? e.message : "Nieznany błąd",
 });
+
+function withoutPersonalData(extracted: Prisma.JsonValue): Prisma.InputJsonValue {
+  const obj = (extracted ?? {}) as { course?: Record<string, unknown>; signals?: Record<string, unknown> };
+  const course = { ...(obj.course ?? {}) };
+  delete course.authorName;
+  const signals = { ...(obj.signals ?? {}) };
+  delete signals.contactEmail;
+  return { course, signals } as Prisma.InputJsonValue;
+}
 
 async function loadPending(candidateId: string) {
   const c = await db.importCandidate.findUnique({ where: { id: candidateId } });
@@ -135,6 +145,9 @@ export async function rejectImportCandidate(input: {
       where: { id: cand.id },
       data: {
         status: "REJECTED",
+        // Odrzucony wpis zostaje tylko jako blokada ponownego importu tego URL-a —
+        // dane osobowe (autor) nie są już do niczego potrzebne
+        extracted: withoutPersonalData(cand.extracted),
         rejectReason: reason || null,
         reviewedById: actor.id,
         reviewedAt: new Date(),

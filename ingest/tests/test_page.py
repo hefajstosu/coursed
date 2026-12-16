@@ -46,3 +46,19 @@ def test_summary_omits_image_and_empty_fields() -> None:
     assert "og:image" not in summary["openGraph"]
     assert summary["pricesFoundPLN"] == [497.0, 597.0]
     assert "jsonLd" not in summary
+
+
+def test_contact_email_prefers_site_domain() -> None:
+    from coursed_ingest.page import contact_email
+
+    html = (
+        "<body><p>Pytania? anna.kowalska@gmail.com</p>"
+        '<footer><a href="mailto:Kontakt@AkademiaTabel.pl?subject=Kurs">napisz</a>'
+        "<img src='logo@2x.png'> noreply@akademiatabel.pl</footer></body>"
+    )
+    page = parse_page(html, "https://akademiatabel.pl/kurs")
+    assert page.emails == ["kontakt@akademiatabel.pl", "anna.kowalska@gmail.com"]
+    assert contact_email(page, "akademiatabel.pl") == "kontakt@akademiatabel.pl"
+    assert contact_email(page, "kurs.akademiatabel.pl") == "kontakt@akademiatabel.pl"
+    assert contact_email(page, "inna.pl") == "kontakt@akademiatabel.pl"
+    assert contact_email(parse_page("<p>brak</p>", "https://x.pl"), "x.pl") is None

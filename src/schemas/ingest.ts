@@ -26,6 +26,10 @@ export const ingestSignalsSchema = z.object({
   salesEngine: text(100), // np. "publigo", "woocommerce", "teachable"
   hasAffiliateProgram: z.boolean().optional(),
   affiliateProgramUrl: z.string().trim().url().max(1000).optional(),
+  // Dane domeny (CreatorSite): nazwa marki i publiczny e-mail kontaktowy ze strony —
+  // adresat informacji z art. 14 RODO
+  siteName: text(200),
+  contactEmail: z.string().trim().toLowerCase().email().max(200).optional(),
 });
 
 export const INGEST_SOURCES = ["manual", "serp", "meta_ads", "bur", "commoncrawl", "exa"] as const;
@@ -74,7 +78,8 @@ export type IngestLookup = z.infer<typeof ingestLookupSchema>;
 export type IngestResult = {
   url: string;
   canonicalUrl: string | null;
-  status: "created" | "updated" | "duplicate" | "invalid";
+  // blocked = domena po sprzeciwie twórcy (CreatorSite.optedOutAt)
+  status: "created" | "updated" | "duplicate" | "invalid" | "blocked";
   existing?: "candidate" | "course";
 };
 
