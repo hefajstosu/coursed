@@ -20,18 +20,9 @@ Dokument opiera się na researchu z 15.12.2026. Ceny, limity i regulaminy usług
 4. **Reflink nigdy nie wpływa na ocenę ani kolejność kursu.** Jest oznaczony i opisany publicznie.
 5. **Twórca ma kontrolę.** Może przejąć listing, poprawić dane albo usunąć wpis. Informujemy go o wpisie (RODO art. 14).
 
-## 2. Co już jest (stan 15.12.2026)
+## 2. Co już jest
 
-| Element | Status |
-|---|---|
-| Dane demo na produkcji (20 fikcyjnych kursów, 7 kont, 60 opinii) | **Usunięte** 15.12. Katalog jest pusty, zostały kategorie |
-| Model `ImportCandidate`, `Course.source`, `Course.canonicalUrl` (unikalny) | Gotowe na gałęzi `feat/course-import`, **niewdrożone** |
-| `POST /api/ingest/candidates`, `GET /api/ingest/categories` (Bearer `INGEST_TOKEN`) | Gotowe, przetestowane lokalnie |
-| Kolejka `/admin/import`: utwórz szkic / duplikat / odrzuć, filtr „ma program partnerski” | Gotowe, przetestowane w przeglądarce |
-| Normalizacja URL (`src/lib/canonical-url.ts`) jako klucz deduplikacji | Gotowe, z testami. **Do uzupełnienia o parametry partnerskie** (pkt 6.3) |
-| Reflinki: `affiliateUrl`, `affiliateProgram`, `/go/[slug]`, licznik `OutboundClick`, `rel="sponsored"`, dopisek „link partnerski” | Gotowe |
-| Baner „dane zebrane automatycznie” i sekcje w `/zasady` oraz polityce prywatności | Gotowe |
-| Worker w Pythonie (`ingest/`) | **Do zrobienia** |
+Aktualny stan prac (co zrobione, co czeka) jest w [`plan-dane-roadmap.md`](plan-dane-roadmap.md), żeby nie utrzymywać go w dwóch miejscach.
 
 ---
 

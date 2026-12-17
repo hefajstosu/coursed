@@ -59,13 +59,8 @@ Prisma schema (courses, categories, ratings, reviews, votes, reports, requests, 
 - Serialized rating recompute (advisory lock)
 - Unit tests (Vitest) and CI (GitHub Actions)
 
-### Course import (in progress — full plan in [`plan-dane.md`](plan-dane.md), stages in [`plan-dane-roadmap.md`](plan-dane-roadmap.md), both in Polish)
-- Import queue: `ImportCandidate` model, token-guarded and rate-limited ingest API (`candidates`, `lookup`, `categories`), review queue at `/admin/import` (approve → draft course, reject, mark duplicate; per-source filter; pages skipped by the worker stored as `IGNORED` and hidden by default)
-- URL canonicalisation as the dedup key (`Course.canonicalUrl`, unique), incl. affiliate params of Polish sales engines; test cases shared with the Python worker (`test/fixtures/canonical-urls.json`), shared slug helper
-- Review-verification disclosure (Omnibus Directive) on `/zasady` and above course reviews
-- Creator sites (`/admin/tworcy`): per-domain stats, GDPR art. 14 notice sent from the panel, one-click opt-out that unpublishes the domain's courses and blocks re-import
-- Python worker [`ingest/`](../ingest/README.md): polite fetching (robots.txt, TDM reservation, per-host delay), sales-engine fingerprinting, Claude structured-output extraction, batch submit; manual GitHub Actions run
-- Affiliate-ready outbound links: `affiliateUrl` kept separate from `officialUrl`, `/go/[slug]` redirect with bot-filtered click counter, `rel="sponsored"` + visible disclosure
+### Course import (in progress)
+Import queue, ingest API, URL canonicalisation, creator sites (GDPR art. 14), affiliate-ready outbound links and the Python worker — see [`ingest/README.md`](../ingest/README.md). Plan and stages (Polish): [`plan-dane.md`](plan-dane.md), [`plan-dane-roadmap.md`](plan-dane-roadmap.md).
 
 ## Next
 

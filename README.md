@@ -90,7 +90,7 @@ src/
 │   ├── (auth)/login/      # sign-in (Google, magic link, dev quick-login)
 │   ├── admin/             # moderation and content management panel
 │   ├── embed/[slug]/      # embeddable rating widget
-│   └── api/               # Auth.js, embed JSON, search suggestions, GDPR export
+│   └── api/               # Auth.js, embed JSON, search suggestions, GDPR export, ingest API
 ├── components/            # UI grouped by domain (course, admin, site, ui)
 ├── lib/                   # ratings, rate limiting, spam, SEO, mailer, helpers
 ├── schemas/               # Zod schemas shared by forms and actions
@@ -99,7 +99,7 @@ src/
     └── queries/           # data access (reads)
 prisma/                    # schema, migrations, demo seed
 ingest/                    # Python course-import worker (own README, tests, CI job)
-docs/                      # deployment guide, product notes, roadmap
+docs/                      # deployment guide, roadmap, course-import plan
 ```
 
 ## Running locally
@@ -136,7 +136,6 @@ Unit tests cover the domain logic that is easy to get subtly wrong: the rating m
 ## Deployment and docs
 
 - [docs/deployment.md](docs/deployment.md) — Vercel, Neon, Upstash, Resend and Google OAuth setup
-- [docs/product.md](docs/product.md) — product concept and rating rules
 - [docs/roadmap.md](docs/roadmap.md) — what's done and what's next (`#N` references in code comments point here)
 - [ingest/README.md](ingest/README.md) — the course-import worker
 - [docs/plan-dane.md](docs/plan-dane.md), [docs/plan-dane-roadmap.md](docs/plan-dane-roadmap.md) — course data sources research and import roadmap (Polish)
