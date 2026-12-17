@@ -18,6 +18,8 @@ Szacunki czasu podaję w dniach pracy jednej osoby z asystentem AI. To orientacy
 | E7 | Reflinki w praktyce | ciągłe | Pierwsze linki partnerskie | ⬜ |
 | E8 | Skalowanie: Common Crawl i Exa, utrzymanie | 3–5 dni | Tysiące kandydatów, kontrola jakości | ⬜ |
 
+Drugi tor, czyli import z portali i marketplace’ów przez programy partnerskie (etapy P1–P6), jest w [`plan-portale-afiliacja.md`](plan-portale-afiliacja.md). Nie zależy od E3–E5 i może iść równolegle.
+
 Kolejność E3 → E4 → E5 jest celowa. Najpierw kalibrujemy ekstrakcję na małej, znanej liście, a dopiero potem otwieramy szerokie źródła.
 
 **E6 musi być gotowe, zanim wejdzie duży wolumen z E5.** Obowiązek informacyjny z art. 14 to miesiąc od pozyskania danych.
@@ -96,7 +98,7 @@ Kolejność E3 → E4 → E5 jest celowa. Najpierw kalibrujemy ekstrakcję na ma
 ## E4: Import z BUR (2–3 dni, zależy od kroków po Twojej stronie)
 
 - [ ] **Ty:** konto w BUR przez login.gov.pl i klucz API (profil, zakładka „Dostęp do API”)
-- [ ] **Ty:** mail do PARP (`pomoc_iwk@parp.gov.pl`) z pytaniem o warunki ponownego wykorzystania danych z API BUR w serwisie z ocenami. **Bez pisemnej zgody nie publikujemy.**
+- [ ] **Ty:** mail do PARP (`pomoc_iwk@parp.gov.pl`) z prośbą o zgodę na wykorzystanie danych z API BUR w serwisie z ocenami i linkami partnerskimi. Zbiór ma licencję CC BY-NC-ND 4.0 (bez użycia komercyjnego), więc **bez pisemnej zgody nie importujemy.**
 - [ ] `discover/bur.py`:
   - logowanie tokenem;
   - stronicowanie `GET /usluga` (status: opublikowana; formy zdalne i hybrydowe na początek);

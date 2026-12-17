@@ -48,6 +48,8 @@ Aktualny stan prac (co zrobione, co czeka) jest w [`plan-dane-roadmap.md`](plan-
 | — | crt.sh, Google Ads Transparency, TikTok Ad Library | — | — | Brak lub bez dostępu | — | Odrzucone |
 | — | Scraping katalogów marketplace’ów (Udemy, strefakursow…) | — | — | — | **Prawo sui generis do baz danych** | Odrzucone świadomie |
 
+Marketplace’y i portale wchodzą do katalogu innym torem: przez pliki z programów partnerskich, oficjalne API albo pisemną zgodę. Opisuje to [`plan-portale-afiliacja.md`](plan-portale-afiliacja.md).
+
 ### 3.2. Wyniki Google PL przez DataForSEO
 
 - **Dlaczego to, a nie Brave:** Brave od lutego 2026 nie ma darmowego planu i kosztuje 5 $/1000 zapytań. Ważniejsze, że jego regulamin zabrania tworzenia bazy z wyników wyszukiwania poza tymczasowym przechowywaniem, a nasza kolejka to właśnie przechowywanie URL-i. DataForSEO zwraca wyniki Google dla lokalizacji i języka PL za **0,60 $/1000** w kolejce standardowej (wynik po około 5 minutach, co nam wystarcza).
@@ -84,7 +86,7 @@ Aktualny stan prac (co zrobione, co czeka) jest w [`plan-dane-roadmap.md`](plan-
 - **Skala:** około 7 tys. dostawców i około 35 tys. usług dostępnych w danym dniu (PARP, 10.2026).
   - Źródła: [10 lat BUR](https://www.parp.gov.pl/component/content/article/90503:baza-uslug-rozwojowych-swietuje-10-lat), [dekada BUR](https://www.parp.gov.pl/component/content/article/91403:dekada-bazy-uslug-rozwojowych-jakosc-skala-i-to-co-naprawde-sie-liczy)
 - **Zastrzeżenia:**
-  - Licencja na ponowne wykorzystanie danych jest **niezweryfikowana**: regulamin BUR był zablokowany dla automatów. Przed importem trzeba napisać do PARP (`pomoc_iwk@parp.gov.pl`) i zapytać wprost.
+  - Zbiór „Baza Usług Rozwojowych – API” ma na dane.gov.pl licencję [CC BY-NC-ND 4.0](https://api.dane.gov.pl/1.4/datasets/2746,baza-uslug-rozwojowych-api) (sprawdzone 17.12.2026): bez użycia komercyjnego i bez utworów zależnych. Serwis z linkami partnerskimi jest użyciem komercyjnym, więc import wymaga pisemnej zgody PARP (`pomoc_iwk@parp.gov.pl`), a nie tylko pytania o warunki.
   - Dane to w większości dofinansowane szkolenia B2B, często powtarzane terminy tego samego szkolenia. Deduplikujemy po dostawcy i znormalizowanym tytule, a terminy ignorujemy.
   - **Nie importujemy osób kontaktowych ani trenerów** (dane osobowe).
   - Usługa w BUR nie ma linku do strony kursu u dostawcy. Mamy tylko domenę dostawcy, więc `officialUrl` trzeba znaleźć na jego stronie albo podać stronę główną dostawcy.
@@ -249,8 +251,7 @@ Wniosek z researchu: część twórców chwalonych na publigo.pl przeszła już 
 
 **Skąd brać programy:**
 - Realnie z **programów samych twórców**: Publigo `?afp=`, EasyCart `?ref=`, Teachable, Thinkific, Systeme.io.
-- Polskie sieci afiliacyjne (WebePartners, Convertiser, Awin PL) nie mają widocznej kategorii kursów online. Ich listy reklamodawców są dostępne dopiero po zalogowaniu.
-- Udemy (Impact, około 10%, 7 dni **(niezweryfikowane)**) i Coursera (Impact, do 45%) mają programy, ale są poza naszym celem. Można je dodać, jeśli kiedyś wejdą do katalogu.
+- Programy portali i marketplace’ów (Grupa Helion, Udemy, Coursera, Domestika, sieci Impact i Admitad) opisuje [`plan-portale-afiliacja.md`](plan-portale-afiliacja.md). Wcześniejsza uwaga, że polskie sieci nie mają kategorii kursów, była błędna: WebePartners ma kategorię „Edukacja i szkolenia”.
 
 **Proces:**
 1. Worker oznacza `CreatorSite.hasAffiliateProgram` (np. po `wpi_affiliate_program-js`).
